@@ -147,7 +147,6 @@ async function listarComandas({ request, env }){
   for (let c of comandas) {
     const { results: itens } = await env.DB.prepare('SELECT * FROM comanda_itens WHERE comanda_id = ?').bind(c.id).all();
     
-    // Converte os nomes das colunas do seu banco
     c.itens = itens.map(i => ({
       id: i.id,
       comanda_id: i.comanda_id,
@@ -235,7 +234,7 @@ async function fecharComanda({ request, env }){
     await env.DB.prepare('INSERT INTO financeiro (data, valor, metodo_pagamento) VALUES (?, ?, ?)').bind(dataStr, total, metodo_pagamento || 'DIN.').run();
   } else {
     const existing = await env.DB.prepare(
-      'SELECT id, valor FROM caderneta WHERE LOWER(cliente_nome) = LOWER(?)'
+      'SELECT id, valor FROM caderneta WHERE cliente_nome = ? COLLATE NOCASE'
     ).bind(comanda.cliente_nome).first();
 
     if (existing) {
@@ -291,8 +290,9 @@ async function criarCaderneta({ request, env }){
     valorLimpo = parseFloat(valor.replace('R$', '').replace(/\./g, '').replace(',', '.').trim()) || 0;
   }
 
+  // Usando COLLATE NOCASE que é nativo do SQLite (Cloudflare D1) e não gera erro.
   const existing = await env.DB.prepare(
-    'SELECT id, valor FROM caderneta WHERE LOWER(cliente_nome) = LOWER(?)'
+    'SELECT id, valor FROM caderneta WHERE cliente_nome = ? COLLATE NOCASE'
   ).bind(cliente_nome.trim()).first();
 
   if (existing) {
@@ -326,8 +326,8 @@ async function deletarClienteCaderneta({ request, env }){
   const nome = new URL(request.url).searchParams.get('nome');
   if (!nome) return erro('Nome do cliente obrigatório');
   
-  // ALTERADO PARA LOWER() AQUI
-  await env.DB.prepare('DELETE FROM caderneta WHERE LOWER(cliente_nome) = LOWER(?)').bind(nome).run();
+  // Usando COLLATE NOCASE
+  await env.DB.prepare('DELETE FROM caderneta WHERE cliente_nome = ? COLLATE NOCASE').bind(nome).run();
   return json({ ok: true });
 }
 
