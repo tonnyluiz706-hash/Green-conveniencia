@@ -169,13 +169,19 @@ async function adicionarItemComanda({ request, env }){
   const { comanda_id, codigo_barras, nome, preco } = await request.json();
   if (!comanda_id || !nome || preco === undefined) return erro('Dados incompletos');
   
+  let precoLimpo = 0;
+  if (preco) {
+    const str = String(preco).replace('R$', '').replace(/\./g, '').replace(',', '.').trim();
+    precoLimpo = parseFloat(str) || 0;
+  }
+
   const itemExistente = await env.DB.prepare('SELECT * FROM comanda_itens WHERE comanda_id = ? AND (codigo_barras = ? OR nome = ?)').bind(comanda_id, codigo_barras || '', nome).first();
   
   if (itemExistente) {
     await env.DB.prepare('UPDATE comanda_itens SET quantidade = quantidade + 1 WHERE id = ?').bind(itemExistente.id).run();
   } else {
     await env.DB.prepare('INSERT INTO comanda_itens (comanda_id, codigo_barras, nome, preco, quantidade) VALUES (?, ?, ?, ?, 1)')
-      .bind(comanda_id, codigo_barras || null, nome, preco).run();
+      .bind(comanda_id, codigo_barras || null, nome, precoLimpo).run();
   }
   
   return json({ ok: true });
@@ -218,11 +224,22 @@ async function fecharComanda({ request, env }){
     // Jogar no Caixa (Financeiro)
     await env.DB.prepare('INSERT INTO financeiro (data, valor, metodo_pagamento) VALUES (?, ?, ?)').bind(dataStr, total, metodo_pagamento || 'DIN.').run();
   } else {
-    // Jogar na Caderneta (Devedores)
-    await env.DB.prepare('INSERT INTO caderneta (cliente_nome, valor, data) VALUES (?, ?, ?)').bind(comanda.cliente_nome, total, dataStr).run();
+    // Jogar na Caderneta (Devedores) com LÓGICA DE SOMA
+    const existing = await env.DB.prepare(
+      'SELECT id, valor FROM caderneta WHERE LOWER(cliente_nome) = LOWER(?)'
+    ).bind(comanda.cliente_nome).first();
+
+    if (existing) {
+      const novoValor = (existing.valor || 0) + total;
+      await env.DB.prepare('UPDATE caderneta SET valor = ?, data = ? WHERE id = ?')
+        .bind(novoValor, dataStr, existing.id).run();
+    } else {
+      await env.DB.prepare('INSERT INTO caderneta (cliente_nome, valor, data) VALUES (?, ?, ?)')
+        .bind(comanda.cliente_nome, total, dataStr).run();
+    }
   }
   
-  // Marcar como fechada (ou deletar). Vou marcar como fechada pra ter histórico se precisar.
+  // Marcar como fechada
   await env.DB.prepare("UPDATE comandas SET status = 'fechada' WHERE id = ?").bind(comanda_id).run();
   
   return json({ ok: true });
@@ -265,9 +282,22 @@ async function criarCaderneta({ request, env }){
     valorLimpo = parseFloat(valor.replace('R$', '').replace(/\./g, '').replace(',', '.').trim()) || 0;
   }
 
-  await env.DB.prepare(
-    'INSERT INTO caderneta (cliente_nome, valor, data) VALUES (?, ?, ?)'
-  ).bind(cliente_nome.trim(), valorLimpo, data).run();
+  // Verifica se o cliente já tem dívida (ignorando maiúsculas/minúsculas)
+  const existing = await env.DB.prepare(
+    'SELECT id, valor FROM caderneta WHERE LOWER(cliente_nome) = LOWER(?)'
+  ).bind(cliente_nome.trim()).first();
+
+  if (existing) {
+    // Se já existe, SOMA o valor novo com o que ele já devia
+    const novoValor = (existing.valor || 0) + valorLimpo;
+    await env.DB.prepare('UPDATE caderneta SET valor = ?, data = ? WHERE id = ?')
+      .bind(novoValor, data, existing.id).run();
+  } else {
+    // Se não existe, cria um novo
+    await env.DB.prepare(
+      'INSERT INTO caderneta (cliente_nome, valor, data) VALUES (?, ?, ?)'
+    ).bind(cliente_nome.trim(), valorLimpo, data).run();
+  }
   
   return json({ ok: true });
 }
