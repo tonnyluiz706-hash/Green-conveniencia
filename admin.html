@@ -341,10 +341,8 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
         <button class="btn-new" onclick="abrirModalNovaConta()">+ Nova Conta</button>
       </div>
       
-      <!-- Lista de dias com contas -->
       <div class="fin-dias" id="contasListaDias"></div>
       
-      <!-- Detalhe do dia selecionado -->
       <div id="contasDetalheDia" style="display:none;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; border-bottom:1px solid var(--line); padding-bottom:10px;">
           <h3 id="contasTituloDia">Contas do Dia</h3>
@@ -400,7 +398,7 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
   </div>
 </div>
 
-<!-- MODAL DE PRODUTO ORIGINAL -->
+<!-- MODAL DE PRODUTO -->
 <div id="modal" class="modal-overlay">
   <div class="modal-box">
     <div class="modal-head">
@@ -512,7 +510,6 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
       <button class="close" onclick="document.getElementById('modalConta').style.display='none'">×</button>
     </div>
     <div class="modal-body">
-      <!-- Adicionar Item -->
       <div style="display:flex; gap:10px; margin-bottom:20px; flex-wrap:wrap;">
         <input type="text" id="contaBipar" placeholder="Bipe o código do produto..." style="flex:1; padding:12px; border-radius:8px; background:var(--bg); border:1px solid var(--line-green); color:white; outline:none;">
         <input type="text" id="contaItemManual" placeholder="Ou digite um item..." style="flex:1; padding:12px; border-radius:8px; background:var(--bg); border:1px solid var(--line); color:white; outline:none;">
@@ -520,13 +517,11 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
         <button class="btn-primary" onclick="adicionarItemContaManual()" style="width:auto; padding:0 20px;">+ Add</button>
       </div>
 
-      <!-- Tabela de Itens -->
       <table class="fin-tabela" style="width:100%; border-collapse:collapse; margin-bottom:20px;">
         <thead><tr><th>Produto</th><th>Qtd</th><th>Preço Un.</th><th>Total</th><th>Ação</th></tr></thead>
         <tbody id="contaItensBody"></tbody>
       </table>
 
-      <!-- Total e Fechamento -->
       <div style="background:var(--surface-2); padding:20px; border-radius:12px; display:flex; flex-direction:column; gap:15px;">
         <div style="display:flex; justify-content:space-between; align-items:center; font-size:20px; font-weight:800; color:var(--green);">
           <span>Total da Conta:</span>
@@ -640,18 +635,35 @@ async function api(path, opts = {}){
   return data;
 }
 
-// LOGIN
+// LOGIN BLINDADO
 $('#loginForm').addEventListener('submit', async (e) => {
-  e.preventDefault();
+  e.preventDefault(); // Impede recarregar a página
   const btn = $('#btnLogin'); const erroBox = $('#loginErro');
   erroBox.classList.remove('show'); btn.disabled = true; btn.textContent = 'Entrando...';
+  
   try {
-    const data = await api('/api/login', { method: 'POST', body: JSON.stringify({ email: $('#email').value.trim(), senha: $('#senha').value }) });
-    token = data.token; emailLogado = data.email;
-    localStorage.setItem('green_token', token); localStorage.setItem('green_email', emailLogado);
+    const data = await api('/api/login', { 
+      method: 'POST', 
+      body: JSON.stringify({ email: $('#email').value.trim(), senha: $('#senha').value }) 
+    });
+    
+    if (!data.token) throw new Error("O servidor não retornou o token.");
+    
+    token = data.token; 
+    emailLogado = data.email;
+    localStorage.setItem('green_token', token); 
+    localStorage.setItem('green_email', emailLogado);
+    
     abrirDashboard();
-  } catch (err) { erroBox.textContent = err.message; erroBox.classList.add('show'); } 
-  finally { btn.disabled = false; btn.textContent = 'Entrar'; }
+  } catch (err) { 
+    erroBox.textContent = err.message; 
+    erroBox.classList.add('show'); 
+    alert("Erro ao logar: " + err.message); // Aviso na tela pra vc ver o que houve
+  } 
+  finally { 
+    btn.disabled = false; 
+    btn.textContent = 'Entrar'; 
+  }
 });
 
 $('#btnSair').addEventListener('click', () => {
@@ -659,26 +671,36 @@ $('#btnSair').addEventListener('click', () => {
 });
 
 async function abrirDashboard(){
-  $('#loginScreen').style.display = 'none';
-  $('#dashboard').classList.add('show');
-  $('#userEmail').textContent = emailLogado;
-  
-  await carregarCategorias();
-  carregarProdutos();
-  carregarRegistrosBarras();
-  carregarStatusLoja();
-  carregarContas();
-  carregarCaderneta();
-  
-  const hoje = new Date();
-  const mesAtual = String(hoje.getMonth() + 1).padStart(2, '0');
-  const anoAtual = hoje.getFullYear();
-  $('#finMes').value = mesAtual; $('#pdvMes').value = mesAtual; $('#fluxoMes').value = mesAtual;
-  
-  for (let i = anoAtual - 2; i <= anoAtual + 2; i++) {
+  try {
+    $('#loginScreen').style.display = 'none';
+    $('#dashboard').classList.add('show');
+    $('#userEmail').textContent = emailLogado;
+    
+    await carregarCategorias();
+    carregarProdutos();
+    carregarRegistrosBarras();
+    carregarStatusLoja();
+    carregarContas();
+    carregarCaderneta();
+    
+    const hoje = new Date();
+    const mesAtual = String(hoje.getMonth() + 1).padStart(2, '0');
+    const anoAtual = hoje.getFullYear();
+    
+    const finMes = $('#finMes'); if(finMes) finMes.value = mesAtual;
+    const pdvMes = $('#pdvMes'); if(pdvMes) pdvMes.value = mesAtual;
+    const fluxoMes = $('#fluxoMes'); if(fluxoMes) fluxoMes.value = mesAtual;
+    
     [ $('#finAno'), $('#pdvAno'), $('#fluxoAno') ].forEach(sel => {
-      const opt = document.createElement('option'); opt.value = i; opt.textContent = i; if (i === anoAtual) opt.selected = true; sel.appendChild(opt);
+      if (!sel) return;
+      sel.innerHTML = '';
+      for (let i = anoAtual - 2; i <= anoAtual + 2; i++) {
+        const opt = document.createElement('option'); opt.value = i; opt.textContent = i; if (i === anoAtual) opt.selected = true; sel.appendChild(opt);
+      }
     });
+  } catch (e) {
+    console.error("Erro ao abrir dashboard:", e);
+    alert("Erro ao carregar dados: " + e.message);
   }
 }
 
@@ -1038,7 +1060,7 @@ window.deletarFluxo = async (id) => { if (!confirm('Apagar?')) return; await api
 /* ============================ CONTAS (CONSUMO) ============================ */
 async function carregarContas() {
   try {
-    const data = await api('/api/admin/comandas'); // A rota ainda se chama comandas, mas é interna
+    const data = await api('/api/admin/comandas'); 
     contas = data.comandas || [];
     renderizarContasDias();
   } catch (err) { toast('Erro ao carregar contas', true); }
@@ -1053,15 +1075,15 @@ function renderizarContasDias() {
     return;
   }
 
-  // Agrupar por data
+  // Agrupar por data (pega os 10 primeiros caracteres YYYY-MM-DD do criado_em)
   const agrupado = {};
   contas.forEach(c => {
-    const data = c.data; // Vem do backend como DATE(criado_em)
+    let data = c.criado_em ? c.criado_em.split(' ')[0] : 'Sem data';
+    if (data === 'Sem data') return;
     if (!agrupado[data]) agrupado[data] = [];
     agrupado[data].push(c);
   });
 
-  // Ordenar datas decrescente
   const datas = Object.keys(agrupado).sort((a,b) => b.localeCompare(a));
 
   container.innerHTML = datas.map(dataStr => {
@@ -1083,7 +1105,7 @@ window.abrirDetalheContas = function(dataStr) {
   $('#contasListaDias').style.display = 'none';
   $('#contasDetalheDia').style.display = 'block';
 
-  const contasDoDia = contas.filter(c => c.data === dataStr);
+  const contasDoDia = contas.filter(c => (c.criado_em ? c.criado_em.split(' ')[0] : '') === dataStr);
   const lista = $('#listaContas');
   
   if (contasDoDia.length === 0) {
@@ -1128,7 +1150,6 @@ $('#formNovaConta').addEventListener('submit', async (e) => {
     $('#modalNovaConta').style.display = 'none';
     await carregarContas();
     
-    // Se estava vendo um dia, recarrega ele. Se não, mostra os dias.
     if (contaDataAtual) abrirDetalheContas(contaDataAtual);
   } catch (err) { toast(err.message, true); } 
   finally { btn.disabled = false; }
