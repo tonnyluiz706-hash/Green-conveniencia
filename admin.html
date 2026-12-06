@@ -70,11 +70,13 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
 .tab-content.active{ display:block; animation:fadeIn .3s; }
 @keyframes fadeIn { from { opacity:0; transform:translateY(5px);} to { opacity:1; transform:translateY(0);} }
 
-/* TOOLBAR E CARDS */
+/* TOOLBAR E CARDS PRODUTOS */
 .toolbar{ display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin-bottom:24px; }
 .toolbar h2{ font-size:22px; font-weight:800; letter-spacing:-.02em; flex:1; min-width:200px; }
 .toolbar h2 small{ display:block; font-size:12px; color:var(--muted); font-weight:500; margin-top:2px; }
 .toolbar input[type="search"], .toolbar select, .toolbar input[type="text"]{ padding:10px 14px; background:var(--surface); border:1px solid var(--line); border-radius:10px; color:var(--txt); font-size:13.5px; outline:none; transition:border-color .2s; }
+.toolbar input[type="search"]{ min-width:200px; }
+.toolbar input[type="text"]{ min-width:180px; border-color:var(--line-green); }
 .toolbar input:focus, .toolbar select:focus{ border-color:var(--green); box-shadow:0 0 0 2px var(--green-soft); }
 .btn-new{ padding:11px 20px; background:var(--green); color:#001a09; font-weight:800; font-size:13.5px; border-radius:10px; display:inline-flex; align-items:center; gap:8px; transition:background .2s, box-shadow .2s; box-shadow:0 4px 15px rgba(0,177,64,.2); }
 .btn-new:hover{ background:#00c94a; box-shadow:0 6px 20px rgba(0,177,64,.4); }
@@ -82,10 +84,23 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
 .grid-produtos{ display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:16px; }
 .card-prod{ background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); overflow:hidden; transition:border-color .2s, transform .2s, box-shadow .2s; }
 .card-prod:hover{ border-color:var(--line-green); transform:translateY(-2px); box-shadow:0 10px 30px -10px rgba(0,177,64,.3); }
+.card-prod .thumb{ aspect-ratio:16/9; background:var(--surface-2); position:relative; overflow:hidden; }
+.card-prod .thumb img{ width:100%; height:100%; object-fit:cover; }
+.card-prod .thumb .no-img{ display:grid; place-items:center; height:100%; color:rgba(0,177,64,.35); font-size:11px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; }
+.card-prod .thumb .badge{ position:absolute; top:8px; right:8px; padding:4px 8px; background:rgba(0,0,0,.75); backdrop-filter:blur(6px); border-radius:6px; font-size:10px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; border:1px solid transparent; }
+.card-prod .thumb .badge.ativo{ color:var(--green); border-color:rgba(0,177,64,.3); }
+.card-prod .thumb .badge.inativo{ color:var(--red); border-color:rgba(230,57,70,.3); }
 .card-prod .info{ padding:12px 14px; }
 .card-prod .info .cat{ font-size:9.5px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:var(--green); }
 .card-prod .info h3{ font-size:14px; font-weight:700; line-height:1.3; margin-top:3px; }
-.card-prod .info .preco{ font-size:16px; font-weight:900; color:var(--green); margin-top:8px; }
+.card-prod .info .meta{ font-size:11.5px; color:var(--muted); margin-top:2px; }
+.card-prod .info .preco{ font-size:16px; font-weight:900; color:var(--green); margin-top:8px; letter-spacing:-.02em; text-shadow:0 0 15px rgba(0,177,64,.2); }
+.card-prod .acoes{ display:flex; gap:6px; padding:10px 12px; border-top:1px solid var(--line); }
+.card-prod .acoes button{ flex:1; padding:8px; font-size:12px; font-weight:700; border-radius:7px; transition:background .2s, color .2s; }
+.card-prod .acoes .btn-edit{ background:var(--green-soft); color:var(--green); }
+.card-prod .acoes .btn-edit:hover{ background:var(--green); color:#001a09; }
+.card-prod .acoes .btn-del{ background:var(--red-soft); color:#ff8895; }
+.card-prod .acoes .btn-del:hover{ background:var(--red); color:#fff; }
 
 /* ESTILOS DE REGISTRO DE BARRAS E PDV */
 .registro-container, .pdv-container { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 24px; margin-bottom: 24px; box-shadow:0 4px 20px rgba(0,0,0,.2); }
@@ -134,8 +149,28 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
 .form-grid{ display:grid; grid-template-columns:1fr 1fr; gap:16px; }
 .form-grid .full{ grid-column:1/-1; }
 .form-group label{ display:block; font-size:11.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin-bottom:6px; }
-.form-group input, .form-group select { width:100%; padding:11px 13px; background:var(--surface-2); border:1px solid var(--line); border-radius:9px; color:var(--txt); font-size:14px; outline:none; }
+.form-group input, .form-group select, .form-group textarea { width:100%; padding:11px 13px; background:var(--surface-2); border:1px solid var(--line); border-radius:9px; color:var(--txt); font-size:14px; outline:none; }
+.form-group input:focus, .form-group select:focus { border-color:var(--green); background:#111; box-shadow:0 0 0 2px var(--green-soft); }
+.form-group textarea{ resize:vertical; min-height:70px; }
+.form-group .hint{ font-size:11px; color:#666; margin-top:4px; }
+.upload-area{ border:2px dashed var(--line); border-radius:10px; padding:20px; text-align:center; cursor:pointer; transition:border-color .2s, background .2s; }
+.upload-area:hover{ border-color:var(--green); background:var(--green-soft); }
+.upload-area input{ display:none; }
+.upload-area b{ display:block; font-size:13px; margin-bottom:4px; }
+.preview-img{ margin-top:12px; max-height:160px; border-radius:9px; border:1px solid var(--line); }
 .modal-foot{ padding:16px 24px; border-top:1px solid var(--line); display:flex; gap:10px; justify-content:flex-end; }
+.btn-cancel{ padding:11px 20px; border:1px solid var(--line); border-radius:10px; font-weight:700; font-size:13.5px; color:var(--muted); }
+.btn-cancel:hover{ border-color:var(--txt); color:var(--txt); }
+.modal-foot .btn-primary{ width:auto; padding:11px 26px; }
+
+.variacoes-container { margin-top: 15px; padding: 15px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; }
+.variacao-row { display: flex; gap: 10px; margin-bottom: 10px; align-items: center; }
+.variacao-row input { flex: 1; padding: 8px 12px; background: #000; border: 1px solid var(--line); border-radius: 6px; color: white; outline:none; }
+.variacao-row input:focus { border-color: var(--green); }
+.variacao-row button { background: var(--red-soft); color: var(--red); padding: 8px; border-radius: 6px; font-weight: bold; font-size: 16px; line-height: 1; transition:background .2s, color .2s; }
+.variacao-row button:hover { background: var(--red); color: white; }
+.btn-add-variacao { width: 100%; padding: 10px; background: var(--line); border: 1px dashed var(--line-green); border-radius: 8px; color: var(--txt); font-size: 13px; font-weight: 700; margin-top: 10px; transition:all .2s; }
+.btn-add-variacao:hover { background: var(--green-soft); color: var(--green); border-color: var(--green); }
 
 /* TOAST */
 #toast{ position:fixed; bottom:24px; right:24px; z-index:200; background:var(--surface-2); border:1px solid var(--line-green); color:var(--txt); padding:14px 20px; border-radius:10px; font-size:13.5px; font-weight:600; box-shadow:0 20px 40px -15px rgba(0,0,0,.7); transform:translateY(80px); opacity:0; transition:transform .3s, opacity .3s; pointer-events:none; }
@@ -184,7 +219,7 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
     <button data-tab="categorias">Categorias</button>
     <button data-tab="pedidos">Pedidos</button>
     <button data-tab="financeiro">Financeiro</button>
-    <button data-tab="comandas">Comandas (Mesas)</button>
+    <button data-tab="contas">Contas (Consumo)</button>
     <button data-tab="caderneta">Caderneta (Fiado)</button>
     <button data-tab="config">Configurações</button>
   </div>
@@ -268,8 +303,8 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
             <tbody id="pdvTabelaBody"></tbody>
           </table>
           <div style="margin:20px 0; font-size:24px; font-weight:800; color:var(--green);">Total: <span id="pdvTotal">R$ 0,00</span></div>
-          <div class="pdv-pagamento">
-            <select id="pdvMetodo"><option value="DIN.">Dinheiro</option><option value="DÉB.">Débito</option><option value="CRÉD.">Crédito</option><option value="PIX">PIX</option></select>
+          <div class="pdv-pagamento" style="display:flex; gap:10px;">
+            <select id="pdvMetodo" style="flex:1; padding:12px; border-radius:8px; background:var(--surface-2); border:1px solid var(--line); color:white;"><option value="DIN.">Dinheiro</option><option value="DÉB.">Débito</option><option value="CRÉD.">Crédito</option><option value="PIX">PIX</option></select>
             <button class="btn-primary" onclick="finalizarVendaPdv()">Confirmar Pagamento</button>
           </div>
         </div>
@@ -299,23 +334,32 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
       </div>
     </div>
 
-    <!-- ABA COMANDAS (MESAS) -->
-    <div class="tab-content" id="tab-comandas">
+    <!-- ABA CONTAS (CONSUMO) -->
+    <div class="tab-content" id="tab-contas">
       <div class="toolbar">
-        <h2>Comandas Abertas <small id="contadorComandas">—</small></h2>
-        <button class="btn-new" onclick="abrirModalNovaComanda()">+ Nova Comanda</button>
+        <h2>Contas Abertas <small id="contadorContas">—</small></h2>
+        <button class="btn-new" onclick="abrirModalNovaConta()">+ Nova Conta</button>
       </div>
-      <div class="grid-produtos" id="listaComandas"></div>
+      
+      <!-- Lista de dias com contas -->
+      <div class="fin-dias" id="contasListaDias"></div>
+      
+      <!-- Detalhe do dia selecionado -->
+      <div id="contasDetalheDia" style="display:none;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; border-bottom:1px solid var(--line); padding-bottom:10px;">
+          <h3 id="contasTituloDia">Contas do Dia</h3>
+          <button class="btn-ghost" onclick="fecharDetalheContas()">Voltar para os dias</button>
+        </div>
+        <div class="grid-produtos" id="listaContas"></div>
+      </div>
     </div>
 
-    <!-- ABA CADERNETA (DEVEDORES) - AGORA SÓ POR CLIENTE -->
+    <!-- ABA CADERNETA (DEVEDORES) -->
     <div class="tab-content" id="tab-caderneta">
       <div class="toolbar">
         <h2>Caderneta (Devedores) <small id="cadernetaContador">—</small></h2>
         <button class="btn-new" onclick="abrirModalCaderneta()">+ Nova Anotação Direta</button>
       </div>
-      
-      <!-- Apenas a visão de clientes fica visível agora -->
       <div id="caderneta-view-clientes" class="grid-produtos"></div>
     </div>
 
@@ -331,7 +375,7 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
       </div>
       <div style="background:var(--surface); border-radius:12px; padding:24px; max-width:600px;">
         <h3>Base de Dados de Produtos</h3>
-        <p style="color:var(--muted); margin-bottom:20px;">Gerencie o catálogo usado no PDV e Comandas.</p>
+        <p style="color:var(--muted); margin-bottom:20px;">Gerencie o catálogo usado no PDV e Contas.</p>
         <button class="btn-primary" onclick="mostrarAbaRegistro()" style="width:auto; padding:12px 24px;">Ir para Registro de Barras</button>
       </div>
     </div>
@@ -356,21 +400,67 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
   </div>
 </div>
 
-<!-- MODAL DE PRODUTO -->
-<div class="modal-overlay" id="modal">
+<!-- MODAL DE PRODUTO ORIGINAL -->
+<div id="modal" class="modal-overlay">
   <div class="modal-box">
-    <div class="modal-head"><h3 id="modalTitulo">Novo produto</h3><button class="close" id="btnFecharModal">×</button></div>
+    <div class="modal-head">
+      <h3 id="modalTitulo">Novo produto</h3>
+      <button class="close" id="btnFecharModal">×</button>
+    </div>
     <form id="formProduto">
       <div class="modal-body">
         <div class="form-grid">
-          <div class="form-group full"><label>Nome *</label><input type="text" id="pNome" required></div>
-          <div class="form-group"><label>Categoria *</label><select id="pCategoria" required></select></div>
-          <div class="form-group"><label>Preço</label><input type="text" id="pPreco" class="mascara-moeda" autocomplete="off"></div>
-          <div class="form-group full"><label>Imagem</label><input type="file" id="pFile" accept="image/*"></div>
+          <div class="form-group full">
+            <label for="pNome">Nome do produto *</label>
+            <input type="text" id="pNome" required placeholder="Ex: Skol Lata">
+          </div>
+          <div class="form-group">
+            <label for="pCategoria">Categoria *</label>
+            <select id="pCategoria" required></select>
+          </div>
+          <div class="form-group">
+            <label for="pSubcategoria">Subcategoria</label>
+            <input type="text" id="pSubcategoria" placeholder="Ex: Cerveja, Energético...">
+          </div>
+          <div class="form-group">
+            <label for="pVolume">Volume / Tamanho</label>
+            <input type="text" id="pVolume" placeholder="Ex: Lata 350 ml">
+          </div>
+          <div class="form-group">
+            <label for="pPreco">Preço Base</label>
+            <input type="text" id="pPreco" placeholder="R$ 0,00" class="mascara-moeda" autocomplete="off">
+          </div>
+          <div class="form-group">
+            <label for="pTag">Tag / Badge</label>
+            <input type="text" id="pTag" placeholder="Ex: Destaque">
+          </div>
+          <div class="form-group">
+            <label for="pOrdem">Ordem</label>
+            <input type="number" id="pOrdem" value="0">
+          </div>
+          
+          <div class="form-group full">
+            <label>Variações (Opcional)</label>
+            <div class="variacoes-container" id="containerVariacoes"></div>
+            <button type="button" class="btn-add-variacao" onclick="adicionarLinhaVariacao()">+ Adicionar Variação</button>
+          </div>
+
+          <div class="form-group full">
+            <label>Imagem</label>
+            <div class="upload-area" id="uploadArea">
+              <input type="file" id="pFile" accept="image/*">
+              <b>Clique para escolher uma imagem</b>
+            </div>
+            <img id="previewImg" class="preview-img" style="display:none;" alt="Prévia">
+            <input type="hidden" id="pImagemUrl">
+          </div>
+          <div class="form-group full">
+            <label><input type="checkbox" id="pAtivo" checked style="width:auto; margin-right:8px;">Produto ativo (aparece no site)</label>
+          </div>
         </div>
       </div>
       <div class="modal-foot">
-        <button type="button" class="btn-ghost" onclick="fecharModal()">Cancelar</button>
+        <button type="button" class="btn-cancel" id="btnCancelar">Cancelar</button>
         <button type="submit" class="btn-primary" id="btnSalvar">Salvar</button>
       </div>
     </form>
@@ -398,59 +488,59 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
   </div>
 </div>
 
-<!-- MODAL DE NOVA COMANDAS -->
-<div class="modal-overlay" id="modalNovaComanda">
+<!-- MODAL DE NOVA CONTA -->
+<div class="modal-overlay" id="modalNovaConta">
   <div class="modal-box" style="max-width:400px;">
-    <div class="modal-head"><h3>Abrir Comanda</h3><button class="close" onclick="document.getElementById('modalNovaComanda').style.display='none'">×</button></div>
-    <form id="formNovaComanda">
+    <div class="modal-head"><h3>Abrir Conta</h3><button class="close" onclick="document.getElementById('modalNovaConta').style.display='none'">×</button></div>
+    <form id="formNovaConta">
       <div class="modal-body">
-        <div class="form-group full"><label>Nome do Cliente *</label><input type="text" id="novaComandaNome" required placeholder="Ex: João da Mesa 2" autocomplete="off"></div>
+        <div class="form-group full"><label>Nome do Cliente *</label><input type="text" id="novaContaNome" required placeholder="Ex: João" autocomplete="off"></div>
       </div>
       <div class="modal-foot">
-        <button type="button" class="btn-ghost" onclick="document.getElementById('modalNovaComanda').style.display='none'">Cancelar</button>
-        <button type="submit" class="btn-primary">Abrir Comanda</button>
+        <button type="button" class="btn-ghost" onclick="document.getElementById('modalNovaConta').style.display='none'">Cancelar</button>
+        <button type="submit" class="btn-primary">Abrir Conta</button>
       </div>
     </form>
   </div>
 </div>
 
-<!-- MODAL DE DETALHES DA COMANDAS -->
-<div class="modal-overlay" id="modalComanda">
+<!-- MODAL DE DETALHES DA CONTA -->
+<div class="modal-overlay" id="modalConta">
   <div class="modal-box" style="max-width:750px;">
     <div class="modal-head">
-      <h3 id="comandaTitulo">Comanda: Cliente</h3>
-      <button class="close" onclick="document.getElementById('modalComanda').style.display='none'">×</button>
+      <h3 id="contaTitulo">Conta: Cliente</h3>
+      <button class="close" onclick="document.getElementById('modalConta').style.display='none'">×</button>
     </div>
     <div class="modal-body">
       <!-- Adicionar Item -->
       <div style="display:flex; gap:10px; margin-bottom:20px; flex-wrap:wrap;">
-        <input type="text" id="comandaBipar" placeholder="Bipe o código do produto..." style="flex:1; padding:12px; border-radius:8px; background:var(--bg); border:1px solid var(--line-green); color:white; outline:none;">
-        <input type="text" id="comandaItemManual" placeholder="Ou digite um item..." style="flex:1; padding:12px; border-radius:8px; background:var(--bg); border:1px solid var(--line); color:white; outline:none;">
-        <input type="text" id="comandaPrecoManual" placeholder="R$ 0,00" class="mascara-moeda" style="width:100px; padding:12px; border-radius:8px; background:var(--bg); border:1px solid var(--line); color:white; outline:none;">
-        <button class="btn-primary" onclick="adicionarItemComandaManual()" style="width:auto; padding:0 20px;">+ Add</button>
+        <input type="text" id="contaBipar" placeholder="Bipe o código do produto..." style="flex:1; padding:12px; border-radius:8px; background:var(--bg); border:1px solid var(--line-green); color:white; outline:none;">
+        <input type="text" id="contaItemManual" placeholder="Ou digite um item..." style="flex:1; padding:12px; border-radius:8px; background:var(--bg); border:1px solid var(--line); color:white; outline:none;">
+        <input type="text" id="contaPrecoManual" placeholder="R$ 0,00" class="mascara-moeda" style="width:100px; padding:12px; border-radius:8px; background:var(--bg); border:1px solid var(--line); color:white; outline:none;">
+        <button class="btn-primary" onclick="adicionarItemContaManual()" style="width:auto; padding:0 20px;">+ Add</button>
       </div>
 
       <!-- Tabela de Itens -->
       <table class="fin-tabela" style="width:100%; border-collapse:collapse; margin-bottom:20px;">
         <thead><tr><th>Produto</th><th>Qtd</th><th>Preço Un.</th><th>Total</th><th>Ação</th></tr></thead>
-        <tbody id="comandaItensBody"></tbody>
+        <tbody id="contaItensBody"></tbody>
       </table>
 
       <!-- Total e Fechamento -->
       <div style="background:var(--surface-2); padding:20px; border-radius:12px; display:flex; flex-direction:column; gap:15px;">
         <div style="display:flex; justify-content:space-between; align-items:center; font-size:20px; font-weight:800; color:var(--green);">
-          <span>Total da Comanda:</span>
-          <span id="comandaTotal">R$ 0,00</span>
+          <span>Total da Conta:</span>
+          <span id="contaTotal">R$ 0,00</span>
         </div>
         <div style="display:flex; gap:10px;">
-          <select id="comandaMetodoPagamento" style="flex:1; padding:12px; border-radius:8px; background:var(--bg); border:1px solid var(--line-green); color:white; outline:none; font-size:16px;">
+          <select id="contaMetodoPagamento" style="flex:1; padding:12px; border-radius:8px; background:var(--bg); border:1px solid var(--line-green); color:white; outline:none; font-size:16px;">
             <option value="DIN.">Dinheiro</option>
             <option value="DÉB.">Débito</option>
             <option value="CRÉD.">Crédito</option>
             <option value="PIX">PIX</option>
           </select>
-          <button class="btn-primary" onclick="fecharComanda(true)" style="flex:1;">Receber e Fechar</button>
-          <button class="btn-ghost" onclick="fecharComanda(false)" style="flex:1; border-color:var(--red); color:var(--red);">Deixar Fiado</button>
+          <button class="btn-primary" onclick="fecharConta(true)" style="flex:1;">Receber e Fechar</button>
+          <button class="btn-ghost" onclick="fecharConta(false)" style="flex:1; border-color:var(--red); color:var(--red);">Deixar Fiado</button>
         </div>
       </div>
     </div>
@@ -490,9 +580,10 @@ let editandoId = null, editandoRegistroId = null;
 // Financeiro
 let finDataAtual = '', diasFechados = [], fluxoDataAtual = '', pdvDataAtual = '', pdvCarrinho = [], diasFechadosPdv = [];
 
-// Comandas
-let comandas = [];
-let comandaAtual = null;
+// Contas
+let contas = [];
+let contaAtual = null;
+let contaDataAtual = '';
 
 // Caderneta
 let cadernetaDados = [];
@@ -532,6 +623,14 @@ function formatarMoedaExibir(valor) {
   return `R$ ${num.toFixed(2).replace('.', ',')}`;
 }
 
+function formatarHora(dataString) {
+  if (!dataString) return '--:--';
+  try {
+    const dataUtc = new Date(dataString.replace(' ', 'T') + 'Z');
+    return dataUtc.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  } catch (e) { return '--:--'; }
+}
+
 async function api(path, opts = {}){
   const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
   if (token) headers['Authorization'] = 'Bearer ' + token;
@@ -568,7 +667,7 @@ async function abrirDashboard(){
   carregarProdutos();
   carregarRegistrosBarras();
   carregarStatusLoja();
-  carregarComandas();
+  carregarContas();
   carregarCaderneta();
   
   const hoje = new Date();
@@ -594,245 +693,9 @@ document.querySelectorAll('.nav-tabs button').forEach(btn => {
     if (btn.dataset.tab === 'config') carregarStatusLoja();
     if (btn.dataset.tab === 'categorias') renderizarCategorias();
     if (btn.dataset.tab === 'financeiro') voltarMenuFin();
-    if (btn.dataset.tab === 'comandas') carregarComandas();
+    if (btn.dataset.tab === 'contas') carregarContas();
     if (btn.dataset.tab === 'caderneta') carregarCaderneta();
   });
-});
-
-/* ============================ COMANDAS ============================ */
-async function carregarComandas() {
-  try {
-    const data = await api('/api/admin/comandas');
-    comandas = data.comandas || [];
-    renderizarComandas();
-  } catch (err) { toast('Erro ao carregar comandas', true); }
-}
-
-function renderizarComandas() {
-  const container = $('#listaComandas');
-  $('#contadorComandas').textContent = `${comandas.length} abertas`;
-  
-  if (comandas.length === 0) {
-    container.innerHTML = '<div style="grid-column: 1/-1; text-align:center; color:var(--muted); padding:40px;">Nenhuma comanda aberta.</div>';
-    return;
-  }
-
-  container.innerHTML = comandas.map(c => `
-    <div class="card-prod" style="cursor:pointer; border-color:var(--line-green);" onclick="abrirDetalhesComanda(${c.id})">
-      <div class="info" style="padding:20px;">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <div>
-            <h3 style="font-size:18px; color:var(--txt); text-transform:capitalize;">${c.cliente_nome}</h3>
-            <p style="font-size:12px; color:var(--muted); margin-top:4px;">${c.itens.length} itens</p>
-          </div>
-          <div style="font-size:20px; font-weight:900; color:var(--green);">${formatarMoedaExibir(c.total)}</div>
-        </div>
-        <button class="btn-primary" style="margin-top:15px; font-size:12px;">Gerenciar Comanda</button>
-      </div>
-    </div>
-  `).join('');
-}
-
-window.abrirModalNovaComanda = function() {
-  $('#novaComandaNome').value = '';
-  $('#modalNovaComanda').style.display = 'block';
-  setTimeout(() => $('#novaComandaNome').focus(), 100);
-};
-
-$('#formNovaComanda').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const btn = e.target.querySelector('button[type="submit"]'); btn.disabled = true;
-  try {
-    await api('/api/admin/comandas', { method: 'POST', body: JSON.stringify({ cliente_nome: $('#novaComandaNome').value }) });
-    toast('Comanda aberta!');
-    $('#modalNovaComanda').style.display = 'none';
-    await carregarComandas();
-  } catch (err) { toast(err.message, true); } 
-  finally { btn.disabled = false; }
-});
-
-window.abrirDetalhesComanda = function(id) {
-  comandaAtual = comandas.find(c => c.id === id);
-  if (!comandaAtual) return;
-
-  $('#comandaTitulo').textContent = `Comanda: ${comandaAtual.cliente_nome}`;
-  renderizarItensComanda();
-  $('#modalComanda').style.display = 'block';
-  setTimeout(() => $('#comandaBipar').focus(), 100);
-};
-
-function renderizarItensComanda() {
-  const tbody = $('#comandaItensBody');
-  if (comandaAtual.itens.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--muted); padding:20px;">Nenhum item.</td></tr>';
-    $('#comandaTotal').textContent = 'R$ 0,00';
-    return;
-  }
-
-  let total = 0;
-  tbody.innerHTML = comandaAtual.itens.map(item => {
-    const sub = item.preco * item.quantidade;
-    total += sub;
-    return `
-      <tr>
-        <td>${item.nome}</td>
-        <td>${item.quantidade}</td>
-        <td>${formatarMoedaExibir(item.preco)}</td>
-        <td style="color:var(--green); font-weight:bold;">${formatarMoedaExibir(sub)}</td>
-        <td style="text-align:right;"><button onclick="removerItemComanda(${item.id})" style="color:var(--red); font-size:18px;">×</button></td>
-      </tr>
-    `;
-  }).join('');
-  $('#comandaTotal').textContent = formatarMoedaExibir(total);
-}
-
-$('#comandaBipar').addEventListener('keypress', async (e) => {
-  if (e.key === 'Enter') {
-    const codigo = e.target.value.trim();
-    if (!codigo || !comandaAtual) return;
-    
-    e.target.disabled = true;
-    try {
-      const data = await api('/api/pdv/buscar?codigo=' + encodeURIComponent(codigo));
-      const p = data.produto;
-      await api('/api/admin/comandas/item', { method: 'POST', body: JSON.stringify({ comanda_id: comandaAtual.id, codigo_barras: p.codigo_barras, nome: p.nome, preco: p.preco }) });
-      await carregarComandas();
-      comandaAtual = comandas.find(c => c.id === comandaAtual.id);
-      renderizarItensComanda();
-    } catch (err) { toast(err.message, true); } 
-    finally { e.target.value = ''; e.target.disabled = false; e.target.focus(); }
-  }
-});
-
-window.adicionarItemComandaManual = async function() {
-  const nome = $('#comandaItemManual').value.trim();
-  const preco = $('#comandaPrecoManual').value;
-  if (!nome || !comandaAtual) return toast('Digite o nome do item.', true);
-  
-  try {
-    await api('/api/admin/comandas/item', { method: 'POST', body: JSON.stringify({ comanda_id: comandaAtual.id, nome, preco }) });
-    $('#comandaItemManual').value = ''; $('#comandaPrecoManual').value = '';
-    await carregarComandas();
-    comandaAtual = comandas.find(c => c.id === comandaAtual.id);
-    renderizarItensComanda();
-  } catch (err) { toast(err.message, true); }
-};
-
-window.removerItemComanda = async function(itemId) {
-  if (!comandaAtual) return;
-  try {
-    await api('/api/admin/comandas/item?id=' + itemId, { method: 'DELETE' });
-    await carregarComandas();
-    comandaAtual = comandas.find(c => c.id === comandaAtual.id);
-    renderizarItensComanda();
-  } catch (err) { toast(err.message, true); }
-};
-
-window.fecharComanda = async function(pago) {
-  if (!comandaAtual || comandaAtual.itens.length === 0) return toast('Comanda vazia.', true);
-  
-  const acao = pago ? 'RECEBER' : 'DEIXAR FIADO';
-  if (!confirm(`Deseja ${acao} a comanda de ${comandaAtual.cliente_nome} no valor de ${$('#comandaTotal').textContent}?`)) return;
-
-  const btn = document.querySelector(`#modalComanda .btn-primary`);
-  btn.disabled = true; btn.textContent = 'Processando...';
-
-  try {
-    await api('/api/admin/comandas/fechar', { 
-      method: 'POST', 
-      body: JSON.stringify({ 
-        comanda_id: comandaAtual.id, 
-        pago: pago, 
-        metodo_pagamento: $('#comandaMetodoPagamento').value 
-      }) 
-    });
-    
-    toast(pago ? 'Comanda paga e enviada ao caixa!' : 'Comanda enviada para a caderneta!');
-    $('#modalComanda').style.display = 'none';
-    await carregarComandas();
-    if (!pago) await carregarCaderneta();
-  } catch (err) { toast(err.message, true); } 
-  finally { btn.disabled = false; btn.textContent = 'Receber e Fechar'; }
-};
-
-/* ============================ CADERNETA (DEVEDORES) ============================ */
-async function carregarCaderneta() {
-  try {
-    const data = await api('/api/admin/caderneta');
-    cadernetaDados = data.caderneta || [];
-    renderizarCaderneta();
-  } catch (err) { toast('Erro ao carregar caderneta', true); }
-}
-
-function getCorDevedor(valor) {
-  if (valor <= 55) return { cor: 'var(--green)', bg: 'var(--green-soft)', border: 'var(--line-green)' };
-  if (valor <= 110) return { cor: '#fca311', bg: 'rgba(252, 163, 17, 0.1)', border: 'rgba(252, 163, 17, 0.35)' };
-  return { cor: 'var(--red)', bg: 'var(--red-soft)', border: 'rgba(230, 57, 70, 0.35)' };
-}
-
-function renderizarCaderneta() {
-  const container = document.getElementById('caderneta-view-clientes');
-  document.getElementById('cadernetaContador').textContent = `${cadernetaDados.length} devedores`;
-  
-  if (cadernetaDados.length === 0) {
-    container.innerHTML = '<div style="grid-column: 1/-1; text-align:center; color:var(--muted); padding:40px;">Nenhuma dívida pendente.</div>';
-    return;
-  }
-
-  // Como agora o backend soma tudo no mesmo nome, o array já vem único por cliente.
-  // Mas mantemos o map simples caso tenha dados antigos duplicados.
-  const agrupado = {};
-  cadernetaDados.forEach(item => {
-    const nome = item.cliente_nome;
-    if (!agrupado[nome]) agrupado[nome] = { nome, total: 0, itens: [] };
-    agrupado[nome].total += (item.valor || 0);
-    agrupado[nome].itens.push(item);
-  });
-
-  container.innerHTML = Object.values(agrupado).map(c => {
-    const styleCor = getCorDevedor(c.total);
-    return `
-      <div style="background:var(--surface); border:1px solid ${styleCor.border}; border-radius:12px; padding:20px; display:flex; flex-direction:column; gap:12px;">
-        <div style="display:flex; justify-content:space-between; align-items:flex-start;">
-          <div>
-            <h3 style="font-size:18px; font-weight:800; color:var(--txt); text-transform:capitalize;">${c.nome}</h3>
-            <p style="font-size:12px; color:var(--muted); margin-top:4px;">Atualizado recentemente</p>
-          </div>
-          <div style="font-size:22px; font-weight:900; color:${styleCor.cor};">${formatarMoedaExibir(c.total)}</div>
-        </div>
-        <button onclick="quitarTudoCliente('${c.nome}')" style="width:100%; padding:10px; background:${styleCor.bg}; color:${styleCor.cor}; border:1px solid ${styleCor.border}; border-radius:8px; font-weight:700;">
-          OK (Quitar Tudo)
-        </button>
-      </div>
-    `;
-  }).join('');
-}
-
-window.quitarTudoCliente = async function(nome) {
-  if (!confirm(`Quitar TODAS as dívidas de ${nome}? O nome dele sairá da lista.`)) return;
-  try {
-    await api('/api/admin/caderneta/cliente?nome=' + encodeURIComponent(nome), { method: 'DELETE' });
-    toast('Cliente quitado!');
-    await carregarCaderneta();
-  } catch (err) { toast(err.message, true); }
-};
-
-window.abrirModalCaderneta = function() {
-  $('#cadNome').value = ''; $('#cadValor').value = '';
-  $('#cadData').value = new Date().toISOString().split('T')[0];
-  $('#modalCaderneta').style.display = 'block';
-};
-
-$('#formCaderneta').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const btn = e.target.querySelector('button[type="submit"]'); btn.disabled = true;
-  try {
-    await api('/api/admin/caderneta', { method: 'POST', body: JSON.stringify({ cliente_nome: $('#cadNome').value, data: $('#cadData').value, valor: $('#cadValor').value }) });
-    toast('Anotação salva!');
-    $('#modalCaderneta').style.display = 'none';
-    await carregarCaderneta();
-  } catch (err) { toast(err.message, true); } 
-  finally { btn.disabled = false; }
 });
 
 /* ============================ PRODUTOS E CATEGORIAS ============================ */
@@ -849,18 +712,31 @@ function popularSelectsCategoria() {
   $('#pCategoria').innerHTML = `<option value="">Selecione...</option>${options}`;
 }
 async function carregarProdutos(){
-  try { const data = await api('/api/admin/produtos'); produtos = data.produtos || []; renderizarProdutos(); } catch (err) {}
+  try { const data = await api('/api/admin/produtos'); produtos = data.produtos || []; renderizarProdutos(); } catch (err) { toast('Erro: ' + err.message, true); }
 }
 function renderizarProdutos(){
   const grid = $('#gridProdutos'); const busca = $('#busca').value.toLowerCase().trim(); const cat = $('#filtroCategoria').value;
-  const filtrados = produtos.filter(p => (cat ? p.categoria === cat : true) && (busca ? (p.nome).toLowerCase().includes(busca) : true));
+  const filtrados = produtos.filter(p => (cat ? p.categoria === cat : true) && (busca ? (p.nome + ' ' + (p.codigo_barras||'')).toLowerCase().includes(busca) : true));
+  
   $('#contador').textContent = `${filtrados.length} produtos`;
+  if (filtrados.length === 0) { grid.innerHTML = '<div style="padding:40px;text-align:center;color:var(--muted);grid-column:1/-1;">Nenhum produto.</div>'; return; }
+
   grid.innerHTML = filtrados.map(p => `
     <div class="card-prod">
+      <div class="thumb">
+        ${p.imagem_url ? `<img src="${p.imagem_url}" onerror="this.style.display='none'; this.nextElementSibling.style.display='grid';">` : ''}
+        <div class="no-img" style="${p.imagem_url ? 'display:none;' : ''}">Sem imagem</div>
+        <span class="badge ${p.ativo ? 'ativo' : 'inativo'}">${p.ativo ? 'Ativo' : 'Inativo'}</span>
+      </div>
       <div class="info">
+        <div class="cat">${p.categoria}</div>
         <h3>${p.nome}</h3>
+        <div class="meta">${p.volume || ''}</div>
         <div class="preco">${formatarMoedaExibir(p.preco)}</div>
-        <button onclick="deletarProduto(${p.id})" style="color:var(--red); margin-top:10px;">Excluir</button>
+      </div>
+      <div class="acoes">
+        <button class="btn-edit" onclick="editarProduto(${p.id})">Editar</button>
+        <button class="btn-del" onclick="deletarProduto(${p.id})">Excluir</button>
       </div>
     </div>
   `).join('');
@@ -868,26 +744,544 @@ function renderizarProdutos(){
 $('#busca').addEventListener('input', renderizarProdutos);
 $('#filtroCategoria').addEventListener('change', renderizarProdutos);
 
+function adicionarLinhaVariacao(nome = '', preco = '') {
+  const container = $('#containerVariacoes');
+  const row = document.createElement('div');
+  row.className = 'variacao-row';
+  row.innerHTML = `
+    <input type="text" placeholder="Nome (ex: Monster)" value="${nome}" class="var-nome">
+    <input type="text" placeholder="Preço (ex: R$ 20,00)" value="${preco}" class="var-preco">
+    <button type="button" onclick="this.parentElement.remove()">×</button>
+  `;
+  container.appendChild(row);
+}
+
+function abrirModal(produto = null){
+  editandoId = produto ? produto.id : null;
+  $('#modalTitulo').textContent = produto ? 'Editar produto' : 'Novo produto';
+  $('#containerVariacoes').innerHTML = '';
+
+  if (produto){
+    $('#pNome').value = produto.nome || '';
+    $('#pCategoria').value = produto.categoria || '';
+    $('#pSubcategoria').value = produto.subcategoria || '';
+    $('#pVolume').value = produto.volume || '';
+    $('#pPreco').value = produto.preco ? 'R$ ' + produto.preco : '';
+    $('#pTag').value = produto.tag || '';
+    $('#pOrdem').value = produto.ordem || 0;
+    $('#pImagemUrl').value = produto.imagem_url || '';
+    $('#pAtivo').checked = produto.ativo == 1;
+    
+    if (produto.variacoes) {
+      try { JSON.parse(produto.variacoes).forEach(v => adicionarLinhaVariacao(v.nome, v.preco)); } catch(e){}
+    }
+    if (produto.imagem_url){ $('#previewImg').src = produto.imagem_url; $('#previewImg').style.display = 'block'; } else $('#previewImg').style.display = 'none';
+  } else {
+    $('#formProduto').reset(); $('#pAtivo').checked = true; $('#previewImg').style.display = 'none'; $('#pImagemUrl').value = '';
+  }
+  $('#modal').classList.add('show'); 
+}
+
+function fecharModal(){ $('#modal').classList.remove('show'); editandoId = null; }
+$('#btnNovo').addEventListener('click', () => abrirModal());
+$('#btnFecharModal').addEventListener('click', fecharModal);
+$('#btnCancelar').addEventListener('click', fecharModal);
+
+window.editarProduto = (id) => { const p = produtos.find(x => x.id === id); if (p) abrirModal(p); };
+window.deletarProduto = async (id) => {
+  if (!confirm(`Excluir produto?`)) return;
+  try { await api('/api/produto?id=' + id, { method: 'DELETE' }); toast('Excluído'); carregarProdutos(); }
+  catch (err){ toast('Erro: ' + err.message, true); }
+};
+
+$('#uploadArea').addEventListener('click', () => $('#pFile').click());
+$('#pFile').addEventListener('change', async (e) => {
+  const file = e.target.files[0]; if (!file) return;
+  const preview = $('#previewImg'); preview.src = URL.createObjectURL(file); preview.style.display = 'block';
+  const fd = new FormData(); fd.append('file', file);
+  try {
+    const res = await fetch('/api/upload', { method: 'POST', headers: { 'Authorization': 'Bearer ' + token }, body: fd });
+    const data = await res.json(); if (!res.ok) throw new Error(data.erro);
+    $('#pImagemUrl').value = data.url; preview.src = data.url; toast('Imagem enviada!');
+  } catch (err){ toast('Erro no upload', true); }
+});
+
+$('#formProduto').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = $('#btnSalvar'); btn.disabled = true; btn.textContent = 'Salvando...';
+  const variacoesArray = [];
+  document.querySelectorAll('.variacao-row').forEach(row => {
+    const nome = row.querySelector('.var-nome').value.trim(), preco = row.querySelector('.var-preco').value.trim();
+    if (nome && preco) variacoesArray.push({ nome, preco });
+  });
+
+  const dados = {
+    nome: $('#pNome').value.trim(), categoria: $('#pCategoria').value,
+    subcategoria: $('#pSubcategoria').value.trim() || null, volume: $('#pVolume').value.trim() || null,
+    preco: $('#pPreco').value.trim() || null, tag: $('#pTag').value.trim() || null,
+    imagem_url: $('#pImagemUrl').value || null, ordem: parseInt($('#pOrdem').value) || 0,
+    ativo: $('#pAtivo').checked ? 1 : 0,
+    variacoes: variacoesArray.length > 0 ? JSON.stringify(variacoesArray) : null
+  };
+
+  try {
+    if (editandoId){ dados.id = editandoId; await api('/api/produto', { method: 'PUT', body: JSON.stringify(dados) }); toast('Atualizado'); }
+    else { await api('/api/produtos', { method: 'POST', body: JSON.stringify(dados) }); toast('Criado'); }
+    fecharModal(); carregarProdutos();
+  } catch (err){ toast(err.message, true); }
+  finally { btn.disabled = false; btn.textContent = 'Salvar'; }
+});
+
 function renderizarCategorias() {
   $('#listaCategorias').innerHTML = categorias.map(c => `
-    <div style="display:flex; justify-content:space-between; padding:12px; background:var(--surface-2); border-radius:8px; margin-bottom:8px;">
+    <div style="display:flex; justify-content:space-between; padding:12px; background:var(--surface-2); border-radius:8px; margin-bottom:8px; border:1px solid var(--line);">
       <span>${c.nome}</span>
-      <button onclick="deletarCategoria(${c.id})" style="color:var(--red);">Excluir</button>
+      <button onclick="deletarCategoria(${c.id})" style="color:var(--red); background:var(--red-soft); padding:6px 12px; border-radius:6px;">Excluir</button>
     </div>
   `).join('');
 }
 $('#formCategoria').addEventListener('submit', async (e) => {
   e.preventDefault(); const btn = e.target.querySelector('button'); btn.disabled = true;
-  try { await api('/api/categorias', { method: 'POST', body: JSON.stringify({ nome: $('#catNome').value }) }); $('#catNome').value = ''; await carregarCategorias(); } catch (err) { toast(err.message, true); } finally { btn.disabled = false; }
+  try { await api('/api/categorias', { method: 'POST', body: JSON.stringify({ nome: $('#catNome').value, ordem: parseInt($('#catOrdem').value) || 0 }) }); $('#catNome').value = ''; await carregarCategorias(); } catch (err) { toast(err.message, true); } finally { btn.disabled = false; }
 });
 window.deletarCategoria = async (id) => { if (!confirm('Excluir?')) return; try { await api('/api/categoria?id=' + id, { method: 'DELETE' }); await carregarCategorias(); } catch (err) { toast(err.message, true); } };
-window.deletarProduto = async (id) => { if (!confirm('Excluir?')) return; try { await api('/api/produto?id=' + id, { method: 'DELETE' }); carregarProdutos(); } catch (err) { toast(err.message, true); } };
+
+/* ============================ PEDIDOS ============================ */
+async function carregarPedidos(){
+  const lista = $('#listaPedidos'); lista.innerHTML = 'Carregando...';
+  try {
+    const data = await api('/api/admin/pedidos'); const pedidos = data.pedidos || [];
+    $('#contadorPedidos').textContent = `${pedidos.length}`;
+    if (pedidos.length === 0) { lista.innerHTML = '<div style="text-align:center;padding:40px;color:var(--muted);">Nenhum pedido recente.</div>'; return; }
+
+    lista.innerHTML = pedidos.map(p => `
+      <div style="background:var(--surface); border:1px solid var(--line); border-radius:12px; margin-bottom:16px; overflow:hidden;">
+        <div style="padding:14px 20px; background:var(--surface-2); display:flex; justify-content:space-between; border-bottom:1px solid var(--line);">
+          <h3>Pedido #${p.id} - ${p.cliente_nome}</h3>
+          <span style="color:var(--muted); font-size:12px;">${new Date(p.criado_em).toLocaleString('pt-BR')}</span>
+        </div>
+        <div style="padding:20px; display:flex; gap:20px; flex-wrap:wrap;">
+          <div style="flex:1;">
+            <p style="font-size:13px; margin-bottom:6px; color:var(--muted);"><b>Endereço:</b> ${p.endereco}</p>
+            <p style="font-size:13px; margin-bottom:6px; color:var(--muted);"><b>Pagamento:</b> ${p.metodo_pagamento.toUpperCase()}</p>
+          </div>
+          <div style="flex:1; background:var(--surface-2); padding:12px; border-radius:8px;">
+            <ul style="list-style:none;">
+              ${p.itens.map(i => `<li style="display:flex; justify-content:space-between; font-size:13px; border-bottom:1px dashed var(--line); padding-bottom:6px; margin-bottom:6px;"><span>${i.quantidade}x ${i.produto_nome}</span> <span>${formatarMoedaExibir(i.quantidade * i.preco_unitario)}</span></li>`).join('')}
+            </ul>
+          </div>
+        </div>
+        <div style="padding:14px 20px; border-top:1px solid var(--line); display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:16px; font-weight:800; color:var(--green);">Total: ${formatarMoedaExibir(p.total)}</span>
+          <select onchange="mudarStatusPedido(${p.id}, this.value)" style="padding:8px 12px; border-radius:8px; background:var(--surface-2); color:var(--txt); border:1px solid var(--line); outline:none;">
+            <option value="pendente" ${p.status === 'pendente' ? 'selected' : ''}>Pendente</option>
+            <option value="entregue" ${p.status === 'entregue' ? 'selected' : ''}>Entregue</option>
+            <option value="cancelado" ${p.status === 'cancelado' ? 'selected' : ''}>Cancelado</option>
+          </select>
+        </div>
+      </div>
+    `).join('');
+  } catch (err) { lista.innerHTML = `Erro: ${err.message}`; }
+}
+window.mudarStatusPedido = async (id, status) => {
+  try { await api('/api/admin/pedido/status', { method: 'PUT', body: JSON.stringify({ id, status }) }); toast('Status atualizado!'); } 
+  catch (err) { toast(err.message, true); }
+};
+
+/* ============================ FINANCEIRO ============================ */
+window.abrirSubView = function(view) {
+  $('#fin-menu').style.display = 'none';
+  document.querySelectorAll('.fin-subview').forEach(el => el.style.display = 'none');
+  if (view === 'caixa') { $('#view-caixa').style.display = 'block'; carregarCaixaDias(); }
+  else if (view === 'pdv') { $('#view-pdv').style.display = 'block'; carregarPdvDias(); }
+  else if (view === 'fluxo') { $('#view-fluxo').style.display = 'block'; carregarFluxoDias(); }
+};
+window.voltarMenuFin = function() {
+  $('#fin-menu').style.display = 'flex';
+  document.querySelectorAll('.fin-subview').forEach(el => el.style.display = 'none');
+  fecharCaixa(); fecharPdv(); fecharFluxo();
+};
+
+async function carregarCaixaDias() {
+  const mes = $('#finMes').value, ano = $('#finAno').value;
+  try {
+    const dataStatus = await api(`/api/admin/financeiro/status?ano=${ano}&mes=${mes}`);
+    diasFechados = dataStatus.status || [];
+    const diasNoMes = new Date(ano, parseInt(mes), 0).getDate();
+    const listaDias = $('#finListaDias'); listaDias.innerHTML = '';
+    for (let i = 1; i <= diasNoMes; i++) {
+      const diaStr = String(i).padStart(2, '0'), dataStr = `${ano}-${mes}-${diaStr}`;
+      const isFechado = diasFechados.find(d => d.data === dataStr && d.fechado === 1);
+      const card = document.createElement('div');
+      card.style.cssText = `background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:16px; text-align:center; cursor:pointer; ${isFechado ? 'border-color:rgba(230,57,70,.3); opacity:0.7;' : ''}`;
+      card.onclick = () => abrirCaixaDia(dataStr);
+      card.innerHTML = `<h4>${diaStr}/${mes}</h4><p style="font-size:12px; color:${isFechado ? 'var(--red)' : 'var(--green)'};">${isFechado ? 'Fechado' : 'Aberto'}</p>`;
+      listaDias.appendChild(card);
+    }
+  } catch (err) { toast('Erro: ' + err.message, true); }
+}
+
+async function abrirCaixaDia(dataStr) {
+  finDataAtual = dataStr; const partes = dataStr.split('-');
+  $('#finTituloCaixa').textContent = `Caixa: ${partes[2]}/${partes[1]}/${partes[0]}`;
+  $('#finListaDias').style.display = 'none'; $('#finCaixa').style.display = 'block';
+  await carregarTransacoesDia();
+}
+window.fecharCaixa = function() { $('#finListaDias').style.display = 'grid'; $('#finCaixa').style.display = 'none'; finDataAtual = ''; };
+
+async function carregarTransacoesDia() {
+  try {
+    const data = await api(`/api/admin/financeiro?ano=${$('#finAno').value}&mes=${$('#finMes').value}`);
+    const trans = (data.transacoes || []).filter(t => t.data === finDataAtual);
+    $('#finTabelaBody').innerHTML = trans.length === 0 ? '<tr><td colspan="4" style="text-align:center; padding:20px; color:var(--muted);">Nenhum lançamento.</td></tr>' : '';
+    trans.forEach(t => {
+      $('#finTabelaBody').innerHTML += `<tr><td>${formatarHora(t.criado_em)}</td><td>${t.metodo_pagamento}</td><td style="color:var(--green); font-weight:bold;">${formatarMoedaExibir(t.valor)}</td><td><button onclick="deletarTransacao(${t.id})" style="color:var(--red);">X</button></td></tr>`;
+    });
+  } catch (err) {}
+}
+$('#formTransacao').addEventListener('submit', async (e) => {
+  e.preventDefault(); const btn = e.target.querySelector('button'); btn.disabled = true;
+  try { await api('/api/admin/financeiro', { method: 'POST', body: JSON.stringify({ data: finDataAtual, valor: $('#finValor').value, metodo_pagamento: $('#finMetodo').value }) }); $('#finValor').value = ''; await carregarTransacoesDia(); } catch (err) { toast(err.message, true); } finally { btn.disabled = false; }
+});
+window.deletarTransacao = async (id) => { if (!confirm('Apagar?')) return; await api('/api/admin/financeiro?id=' + id, { method: 'DELETE' }); await carregarTransacoesDia(); };
+
+async function carregarPdvDias() {
+  const mes = $('#pdvMes').value, ano = $('#pdvAno').value;
+  try {
+    const dataStatus = await api(`/api/admin/financeiro/status?ano=${ano}&mes=${mes}`);
+    diasFechadosPdv = dataStatus.status || [];
+    const diasNoMes = new Date(ano, parseInt(mes), 0).getDate();
+    const listaDias = $('#pdvListaDias'); listaDias.innerHTML = '';
+    for (let i = 1; i <= diasNoMes; i++) {
+      const diaStr = String(i).padStart(2, '0'), dataStr = `${ano}-${mes}-${diaStr}`;
+      const isFechado = diasFechadosPdv.find(d => d.data === dataStr && d.fechado === 1);
+      const card = document.createElement('div');
+      card.style.cssText = `background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:16px; text-align:center; cursor:pointer; ${isFechado ? 'border-color:rgba(230,57,70,.3); opacity:0.7;' : ''}`;
+      card.onclick = () => abrirPdvDia(dataStr);
+      card.innerHTML = `<h4>${diaStr}/${mes}</h4><p style="font-size:12px; color:${isFechado ? 'var(--red)' : 'var(--green)'};">${isFechado ? 'Fechado' : 'Aberto'}</p>`;
+      listaDias.appendChild(card);
+    }
+  } catch (err) {}
+}
+async function abrirPdvDia(dataStr) {
+  pdvDataAtual = dataStr; pdvCarrinho = []; renderizarPdvCarrinho();
+  const partes = dataStr.split('-'); $('#pdvTituloCaixa').textContent = `Caixa PDV: ${partes[2]}/${partes[1]}/${partes[0]}`;
+  $('#pdvListaDias').style.display = 'none'; $('#pdvCaixa').style.display = 'block';
+  const isFechado = diasFechadosPdv.find(d => d.data === pdvDataAtual && d.fechado === 1);
+  if (isFechado) { $('#pdvBipar').disabled = true; $('#pdvBipar').placeholder = "Caixa Fechado"; } 
+  else { $('#pdvBipar').disabled = false; $('#pdvBipar').placeholder = "Bipe o código..."; setTimeout(() => $('#pdvBipar').focus(), 100); }
+}
+window.fecharPdv = function() { $('#pdvListaDias').style.display = 'grid'; $('#pdvCaixa').style.display = 'none'; pdvDataAtual = ''; pdvCarrinho = []; renderizarPdvCarrinho(); };
+
+$('#pdvBipar').addEventListener('keypress', async (e) => {
+  if (e.key === 'Enter') {
+    const codigo = e.target.value.trim(); if (!codigo) return; e.target.disabled = true;
+    try {
+      const data = await api('/api/pdv/buscar?codigo=' + encodeURIComponent(codigo)); const p = data.produto;
+      const item = pdvCarrinho.find(i => i.codigo_barras === p.codigo_barras);
+      if (item) item.qtd += 1; else pdvCarrinho.push({ codigo_barras: p.codigo_barras, nome: p.nome, preco: parseFloat(p.preco.replace(',', '.')) || 0, qtd: 1 });
+      renderizarPdvCarrinho();
+    } catch (err) { toast(err.message, true); } finally { e.target.value = ''; e.target.disabled = false; e.target.focus(); }
+  }
+});
+
+function renderizarPdvCarrinho() {
+  const tbody = $('#pdvTabelaBody');
+  if (pdvCarrinho.length === 0) { tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:20px;">Nenhum item.</td></tr>'; $('#pdvTotal').textContent = 'R$ 0,00'; return; }
+  let total = 0;
+  tbody.innerHTML = pdvCarrinho.map((item, index) => {
+    const sub = item.preco * item.qtd; total += sub;
+    return `<tr><td>${item.nome}</td><td>${item.qtd}</td><td>${formatarMoedaExibir(item.preco)}</td><td style="color:var(--green); font-weight:bold;">${formatarMoedaExibir(sub)}</td><td><button onclick="removerItemPdv(${index})" style="color:var(--red);">×</button></td></tr>`;
+  }).join('');
+  $('#pdvTotal').textContent = formatarMoedaExibir(total);
+}
+window.removerItemPdv = function(index) { pdvCarrinho.splice(index, 1); renderizarPdvCarrinho(); };
+async function finalizarVendaPdv() {
+  if (pdvCarrinho.length === 0) return toast('Adicione itens.', true);
+  const total = pdvCarrinho.reduce((acc, item) => acc + (item.preco * item.qtd), 0);
+  try { await api('/api/admin/financeiro', { method: 'POST', body: JSON.stringify({ data: pdvDataAtual, valor: total, metodo_pagamento: $('#pdvMetodo').value }) }); pdvCarrinho = []; renderizarPdvCarrinho(); toast('Venda finalizada!'); } catch (err) { toast(err.message, true); }
+}
+
+async function carregarFluxoDias() {
+  const mes = $('#fluxoMes').value, ano = $('#fluxoAno').value;
+  const diasNoMes = new Date(ano, parseInt(mes), 0).getDate();
+  const listaDias = $('#fluxoListaDias'); listaDias.innerHTML = '';
+  for (let i = 1; i <= diasNoMes; i++) {
+    const diaStr = String(i).padStart(2, '0'), dataStr = `${ano}-${mes}-${diaStr}`;
+    const card = document.createElement('div');
+    card.style.cssText = 'background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:16px; text-align:center; cursor:pointer;';
+    card.onclick = () => abrirFluxoDia(dataStr);
+    card.innerHTML = `<h4>${diaStr}/${mes}</h4><p style="font-size:12px; color:var(--green);">Ver fluxo</p>`;
+    listaDias.appendChild(card);
+  }
+}
+async function abrirFluxoDia(dataStr) {
+  fluxoDataAtual = dataStr; const partes = dataStr.split('-');
+  $('#fluxoTituloCaixa').textContent = `Fluxo: ${partes[2]}/${partes[1]}/${partes[0]}`;
+  $('#fluxoListaDias').style.display = 'none'; $('#fluxoCaixa').style.display = 'block';
+  await carregarFluxoDia();
+}
+window.fecharFluxo = function() { $('#fluxoListaDias').style.display = 'grid'; $('#fluxoCaixa').style.display = 'none'; fluxoDataAtual = ''; };
+async function carregarFluxoDia() {
+  try {
+    const data = await api(`/api/admin/fluxo?ano=${$('#fluxoAno').value}&mes=${$('#fluxoMes').value}`);
+    const trans = (data.fluxo || []).filter(t => t.data === fluxoDataAtual);
+    $('#fluxoTabelaBody').innerHTML = trans.map(t => `<tr><td>${t.descricao}</td><td style="color:${t.tipo==='entrada'?'var(--green)':'var(--red)'}; font-weight:bold;">${t.tipo==='entrada'?'+':'-'} ${formatarMoedaExibir(t.valor)}</td><td><button onclick="deletarFluxo(${t.id})" style="color:var(--red);">X</button></td></tr>`).join('');
+  } catch (err) {}
+}
+$('#formFluxo').addEventListener('submit', async (e) => {
+  e.preventDefault(); const btn = e.target.querySelector('button'); btn.disabled = true;
+  try { await api('/api/admin/fluxo', { method: 'POST', body: JSON.stringify({ data: fluxoDataAtual, tipo: $('#fluxoTipo').value, valor: $('#fluxoValor').value, descricao: $('#fluxoDesc').value }) }); $('#fluxoValor').value = ''; $('#fluxoDesc').value = ''; await carregarFluxoDia(); } catch (err) { toast(err.message, true); } finally { btn.disabled = false; }
+});
+window.deletarFluxo = async (id) => { if (!confirm('Apagar?')) return; await api('/api/admin/fluxo?id=' + id, { method: 'DELETE' }); await carregarFluxoDia(); };
+
+/* ============================ CONTAS (CONSUMO) ============================ */
+async function carregarContas() {
+  try {
+    const data = await api('/api/admin/comandas'); // A rota ainda se chama comandas, mas é interna
+    contas = data.comandas || [];
+    renderizarContasDias();
+  } catch (err) { toast('Erro ao carregar contas', true); }
+}
+
+function renderizarContasDias() {
+  const container = $('#contasListaDias');
+  $('#contadorContas').textContent = `${contas.length} contas abertas`;
+  
+  if (contas.length === 0) {
+    container.innerHTML = '<div style="grid-column: 1/-1; text-align:center; color:var(--muted); padding:40px;">Nenhuma conta aberta.</div>';
+    return;
+  }
+
+  // Agrupar por data
+  const agrupado = {};
+  contas.forEach(c => {
+    const data = c.data; // Vem do backend como DATE(criado_em)
+    if (!agrupado[data]) agrupado[data] = [];
+    agrupado[data].push(c);
+  });
+
+  // Ordenar datas decrescente
+  const datas = Object.keys(agrupado).sort((a,b) => b.localeCompare(a));
+
+  container.innerHTML = datas.map(dataStr => {
+    const partes = dataStr.split('-');
+    const qtd = agrupado[dataStr].length;
+    return `
+      <div class="fin-dia-card" onclick="abrirDetalheContas('${dataStr}')">
+        <h4>${partes[2]}/${partes[1]}/${partes[0]}</h4>
+        <p>${qtd} conta(s)</p>
+      </div>
+    `;
+  }).join('');
+}
+
+window.abrirDetalheContas = function(dataStr) {
+  contaDataAtual = dataStr;
+  const partes = dataStr.split('-');
+  $('#contasTituloDia').textContent = `Contas do Dia: ${partes[2]}/${partes[1]}/${partes[0]}`;
+  $('#contasListaDias').style.display = 'none';
+  $('#contasDetalheDia').style.display = 'block';
+
+  const contasDoDia = contas.filter(c => c.data === dataStr);
+  const lista = $('#listaContas');
+  
+  if (contasDoDia.length === 0) {
+    lista.innerHTML = '<div style="grid-column: 1/-1; text-align:center; color:var(--muted); padding:40px;">Nenhuma conta neste dia.</div>';
+    return;
+  }
+
+  lista.innerHTML = contasDoDia.map(c => `
+    <div class="card-prod" style="cursor:pointer; border-color:var(--line-green);" onclick="abrirDetalhesConta(${c.id})">
+      <div class="info" style="padding:20px;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <h3 style="font-size:18px; color:var(--txt); text-transform:capitalize;">${c.cliente_nome}</h3>
+            <p style="font-size:12px; color:var(--muted); margin-top:4px;">${c.itens.length} itens</p>
+          </div>
+          <div style="font-size:20px; font-weight:900; color:var(--green);">${formatarMoedaExibir(c.total)}</div>
+        </div>
+        <button class="btn-primary" style="margin-top:15px; font-size:12px;">Gerenciar Conta</button>
+      </div>
+    </div>
+  `).join('');
+};
+
+window.fecharDetalheContas = function() {
+  $('#contasListaDias').style.display = 'grid';
+  $('#contasDetalheDia').style.display = 'none';
+  contaDataAtual = '';
+};
+
+window.abrirModalNovaConta = function() {
+  $('#novaContaNome').value = '';
+  $('#modalNovaConta').style.display = 'block';
+  setTimeout(() => $('#novaContaNome').focus(), 100);
+};
+
+$('#formNovaConta').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = e.target.querySelector('button[type="submit"]'); btn.disabled = true;
+  try {
+    await api('/api/admin/comandas', { method: 'POST', body: JSON.stringify({ cliente_nome: $('#novaContaNome').value }) });
+    toast('Conta aberta!');
+    $('#modalNovaConta').style.display = 'none';
+    await carregarContas();
+    
+    // Se estava vendo um dia, recarrega ele. Se não, mostra os dias.
+    if (contaDataAtual) abrirDetalheContas(contaDataAtual);
+  } catch (err) { toast(err.message, true); } 
+  finally { btn.disabled = false; }
+});
+
+window.abrirDetalhesConta = function(id) {
+  contaAtual = contas.find(c => c.id === id);
+  if (!contaAtual) return;
+
+  $('#contaTitulo').textContent = `Conta: ${contaAtual.cliente_nome}`;
+  renderizarItensConta();
+  $('#modalConta').style.display = 'block';
+  setTimeout(() => $('#contaBipar').focus(), 100);
+};
+
+function renderizarItensConta() {
+  const tbody = $('#contaItensBody');
+  if (contaAtual.itens.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--muted); padding:20px;">Nenhum item.</td></tr>';
+    $('#contaTotal').textContent = 'R$ 0,00';
+    return;
+  }
+
+  let total = 0;
+  tbody.innerHTML = contaAtual.itens.map(item => {
+    const sub = item.preco * item.quantidade;
+    total += sub;
+    return `
+      <tr>
+        <td>${item.nome}</td>
+        <td>${item.quantidade}</td>
+        <td>${formatarMoedaExibir(item.preco)}</td>
+        <td style="color:var(--green); font-weight:bold;">${formatarMoedaExibir(sub)}</td>
+        <td style="text-align:right;"><button onclick="removerItemConta(${item.id})" style="color:var(--red); font-size:18px;">×</button></td>
+      </tr>
+    `;
+  }).join('');
+  $('#contaTotal').textContent = formatarMoedaExibir(total);
+}
+
+$('#contaBipar').addEventListener('keypress', async (e) => {
+  if (e.key === 'Enter') {
+    const codigo = e.target.value.trim();
+    if (!codigo || !contaAtual) return;
+    
+    e.target.disabled = true;
+    try {
+      const data = await api('/api/pdv/buscar?codigo=' + encodeURIComponent(codigo));
+      const p = data.produto;
+      await api('/api/admin/comandas/item', { method: 'POST', body: JSON.stringify({ comanda_id: contaAtual.id, codigo_barras: p.codigo_barras, nome: p.nome, preco: p.preco }) });
+      await carregarContas();
+      contaAtual = contas.find(c => c.id === contaAtual.id);
+      renderizarItensConta();
+    } catch (err) { toast(err.message, true); } 
+    finally { e.target.value = ''; e.target.disabled = false; e.target.focus(); }
+  }
+});
+
+window.adicionarItemContaManual = async function() {
+  const nome = $('#contaItemManual').value.trim();
+  const preco = $('#contaPrecoManual').value;
+  if (!nome || !contaAtual) return toast('Digite o nome do item.', true);
+  
+  try {
+    await api('/api/admin/comandas/item', { method: 'POST', body: JSON.stringify({ comanda_id: contaAtual.id, nome, preco }) });
+    $('#contaItemManual').value = ''; $('#contaPrecoManual').value = '';
+    await carregarContas();
+    contaAtual = contas.find(c => c.id === contaAtual.id);
+    renderizarItensConta();
+  } catch (err) { toast(err.message, true); }
+};
+
+window.removerItemConta = async function(itemId) {
+  if (!contaAtual) return;
+  try {
+    await api('/api/admin/comandas/item?id=' + itemId, { method: 'DELETE' });
+    await carregarContas();
+    contaAtual = contas.find(c => c.id === contaAtual.id);
+    renderizarItensConta();
+  } catch (err) { toast(err.message, true); }
+};
+
+window.fecharConta = async function(pago) {
+  if (!contaAtual || contaAtual.itens.length === 0) return toast('Conta vazia.', true);
+  
+  const acao = pago ? 'RECEBER' : 'DEIXAR FIADO';
+  if (!confirm(`Deseja ${acao} a conta de ${contaAtual.cliente_nome} no valor de ${$('#contaTotal').textContent}?`)) return;
+
+  const btn = document.querySelector(`#modalConta .btn-primary`);
+  btn.disabled = true; btn.textContent = 'Processando...';
+
+  try {
+    await api('/api/admin/comandas/fechar', { 
+      method: 'POST', 
+      body: JSON.stringify({ 
+        comanda_id: contaAtual.id, 
+        pago: pago, 
+        metodo_pagamento: $('#contaMetodoPagamento').value 
+      }) 
+    });
+    
+    toast(pago ? 'Conta paga e enviada ao caixa!' : 'Conta enviada para a caderneta!');
+    $('#modalConta').style.display = 'none';
+    await carregarContas();
+    if (contaDataAtual) abrirDetalheContas(contaDataAtual);
+    if (!pago) await carregarCaderneta();
+  } catch (err) { toast(err.message, true); } 
+  finally { btn.disabled = false; btn.textContent = 'Receber e Fechar'; }
+};
+
+/* ============================ CADERNETA ============================ */
+async function carregarCaderneta() {
+  try { const data = await api('/api/admin/caderneta'); cadernetaDados = data.caderneta || []; renderizarCaderneta(); } catch (err) { toast('Erro ao carregar caderneta', true); }
+}
+function getCorDevedor(valor) {
+  if (valor <= 55) return { cor: 'var(--green)', bg: 'var(--green-soft)', border: 'var(--line-green)' };
+  if (valor <= 110) return { cor: '#fca311', bg: 'rgba(252, 163, 17, 0.1)', border: 'rgba(252, 163, 17, 0.35)' };
+  return { cor: 'var(--red)', bg: 'var(--red-soft)', border: 'rgba(230, 57, 70, 0.35)' };
+}
+function renderizarCaderneta() {
+  const container = document.getElementById('caderneta-view-clientes'); document.getElementById('cadernetaContador').textContent = `${cadernetaDados.length} devedores`;
+  if (cadernetaDados.length === 0) { container.innerHTML = '<div style="grid-column: 1/-1; text-align:center; color:var(--muted); padding:40px;">Nenhuma dívida pendente.</div>'; return; }
+  const agrupado = {};
+  cadernetaDados.forEach(item => { const nome = item.cliente_nome; if (!agrupado[nome]) agrupado[nome] = { nome, total: 0 }; agrupado[nome].total += (item.valor || 0); });
+  container.innerHTML = Object.values(agrupado).map(c => {
+    const styleCor = getCorDevedor(c.total);
+    return `
+      <div style="background:var(--surface); border:1px solid ${styleCor.border}; border-radius:12px; padding:20px; display:flex; flex-direction:column; gap:12px;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+          <div>
+            <h3 style="font-size:18px; font-weight:800; color:var(--txt); text-transform:capitalize;">${c.nome}</h3>
+          </div>
+          <div style="font-size:22px; font-weight:900; color:${styleCor.cor};">${formatarMoedaExibir(c.total)}</div>
+        </div>
+        <button onclick="quitarTudoCliente('${c.nome}')" style="width:100%; padding:10px; background:${styleCor.bg}; color:${styleCor.cor}; border:1px solid ${styleCor.border}; border-radius:8px; font-weight:700;">OK (Quitar Tudo)</button>
+      </div>
+    `;
+  }).join('');
+}
+window.quitarTudoCliente = async function(nome) {
+  if (!confirm(`Quitar TODAS as dívidas de ${nome}?`)) return;
+  try { await api('/api/admin/caderneta/cliente?nome=' + encodeURIComponent(nome), { method: 'DELETE' }); toast('Cliente quitado!'); await carregarCaderneta(); } catch (err) { toast(err.message, true); }
+};
+window.abrirModalCaderneta = function() { $('#cadNome').value = ''; $('#cadValor').value = ''; $('#cadData').value = new Date().toISOString().split('T')[0]; $('#modalCaderneta').style.display = 'block'; };
+$('#formCaderneta').addEventListener('submit', async (e) => {
+  e.preventDefault(); const btn = e.target.querySelector('button'); btn.disabled = true;
+  try { await api('/api/admin/caderneta', { method: 'POST', body: JSON.stringify({ cliente_nome: $('#cadNome').value, data: $('#cadData').value, valor: $('#cadValor').value }) }); toast('Anotação salva!'); $('#modalCaderneta').style.display = 'none'; await carregarCaderneta(); } catch (err) { toast(err.message, true); } finally { btn.disabled = false; }
+};
 
 /* ============================ CONFIGS E STATUS ============================ */
 async function carregarStatusLoja(){
   try {
-    const data = await api('/api/config/status');
-    const btn = $('#btnStatusLoja'); const txt = $('#statusTexto');
+    const data = await api('/api/config/status'); const btn = $('#btnStatusLoja'); const txt = $('#statusTexto');
     if (data.status === 'aberto') { btn.style.background = 'var(--green-soft)'; btn.style.color = 'var(--green)'; txt.textContent = 'Loja Aberta (Clique para fechar)'; }
     else { btn.style.background = 'var(--red-soft)'; btn.style.color = 'var(--red)'; txt.textContent = 'Loja Fechada (Clique para abrir)'; }
   } catch (err) {}
@@ -905,17 +1299,12 @@ function mostrarAbaRegistro() {
 function voltarParaConfig() {
   document.querySelectorAll('.nav-tabs button').forEach(b => b.classList.remove('active'));
   document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-  $('#tab-config').classList.add('active');
-  document.querySelector('.nav-tabs button[data-tab="config"]').classList.add('active');
+  $('#tab-config').classList.add('active'); document.querySelector('.nav-tabs button[data-tab="config"]').classList.add('active');
 }
 async function carregarRegistrosBarras() {
   try {
-    const data = await api('/api/admin/registro-barras');
-    registrosBarras = data.registros || [];
-    $('#tabelaRegistrosBody').innerHTML = registrosBarras.map(r => `
-      <tr><td>${r.nome}</td><td>${r.marca||'-'}</td><td>${formatarMoedaExibir(r.preco)}</td><td>${r.codigo_barras}</td>
-      <td><button onclick="deletarRegistro(${r.id})" style="color:var(--red);">X</button></td></tr>
-    `).join('');
+    const data = await api('/api/admin/registro-barras'); registrosBarras = data.registros || [];
+    $('#tabelaRegistrosBody').innerHTML = registrosBarras.map(r => `<tr><td>${r.nome}</td><td>${r.marca||'-'}</td><td>${formatarMoedaExibir(r.preco)}</td><td>${r.codigo_barras}</td><td><button onclick="deletarRegistro(${r.id})" style="color:var(--red);">X</button></td></tr>`).join('');
   } catch (err) {}
 }
 window.deletarRegistro = async (id) => { if (!confirm('Apagar?')) return; await api('/api/admin/registro-barras?id=' + id, { method: 'DELETE' }); carregarRegistrosBarras(); };
