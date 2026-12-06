@@ -294,7 +294,7 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
             <button type="submit" class="btn-primary">Lançar</button>
           </form>
 
-          <!-- LAYOUT ANTIGO RESTAURADO AQUI -->
+          <!-- LAYOUT ANTIGO DO CAIXA -->
           <div style="display:grid; grid-template-columns:2fr 1fr; gap:24px;">
             <div>
               <table class="fin-tabela" style="width:100%; border-collapse:collapse;">
@@ -669,7 +669,7 @@ async function api(path, opts = {}){
   return data;
 }
 
-// LOGIN BLINDADO
+// LOGIN
 $('#loginForm').addEventListener('submit', async (e) => {
   e.preventDefault(); 
   const btn = $('#btnLogin'); const erroBox = $('#loginErro');
@@ -1167,8 +1167,10 @@ function renderizarContasDias() {
   container.innerHTML = datas.map(dataStr => {
     const partes = dataStr.split('-');
     const qtd = agrupado[dataStr].length;
+    
+    // USANDO JSON.STRINGIFY AQUI
     return `
-      <div class="fin-dia-card" onclick="abrirDetalheContas('${dataStr}')">
+      <div class="fin-dia-card" onclick="abrirDetalheContas(${JSON.stringify(dataStr)})">
         <h4>${partes[2]}/${partes[1]}/${partes[0]}</h4>
         <p>${qtd} conta(s)</p>
       </div>
@@ -1354,6 +1356,8 @@ function renderizarCaderneta() {
   cadernetaDados.forEach(item => { const nome = item.cliente_nome; if (!agrupado[nome]) agrupado[nome] = { nome, total: 0 }; agrupado[nome].total += (item.valor || 0); });
   container.innerHTML = Object.values(agrupado).map(c => {
     const styleCor = getCorDevedor(c.total);
+    
+    // USANDO JSON.STRINGIFY AQUI TAMBÉM
     return `
       <div style="background:var(--surface); border:1px solid ${styleCor.border}; border-radius:12px; padding:20px; display:flex; flex-direction:column; gap:12px;">
         <div style="display:flex; justify-content:space-between; align-items:flex-start;">
@@ -1362,7 +1366,7 @@ function renderizarCaderneta() {
           </div>
           <div style="font-size:22px; font-weight:900; color:${styleCor.cor};">${formatarMoedaExibir(c.total)}</div>
         </div>
-        <button onclick="quitarTudoCliente('${c.nome}')" style="width:100%; padding:10px; background:${styleCor.bg}; color:${styleCor.cor}; border:1px solid ${styleCor.border}; border-radius:8px; font-weight:700;">OK (Quitar Tudo)</button>
+        <button onclick="quitarTudoCliente(${JSON.stringify(c.nome)})" style="width:100%; padding:10px; background:${styleCor.bg}; color:${styleCor.cor}; border:1px solid ${styleCor.border}; border-radius:8px; font-weight:700;">OK (Quitar Tudo)</button>
       </div>
     `;
   }).join('');
