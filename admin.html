@@ -134,7 +134,12 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
 .fin-resumo-linha { display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 14px; }
 .fin-resumo-total { display: flex; justify-content: space-between; margin-top: 20px; padding-top: 16px; border-top: 2px solid var(--line-green); font-size: 18px; font-weight: 900; color: var(--green); }
 .fin-add-form { display: flex; gap: 10px; background: var(--surface-2); padding: 16px; border-radius: 10px; margin-bottom: 20px; align-items: center; border: 1px solid var(--line); flex-wrap: wrap; }
-.fin-add-form input, .fin-add-form select { flex: 1; height: 48px; padding: 0 16px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); color: white; outline:none; font-size: 15px; }
+.fin-add-form input { flex: 1; min-width: 150px; height: 48px; padding: 0 16px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); color: white; outline:none; transition:border-color .2s; font-size: 15px; }
+.fin-add-form input:focus { border-color: var(--green); box-shadow:0 0 0 2px var(--green-soft); }
+.fin-add-form select { flex: 0 0 100px; height: 48px; padding: 0 12px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); color: white; outline: none; font-size: 14px; cursor: pointer; }
+.fin-add-form select:focus { border-color: var(--green); }
+.fin-add-form button { flex: 0 0 100px; height: 48px; padding: 0; display: flex; align-items: center; justify-content: center; font-size: 14px; margin: 0; }
+.fin-add-form .btn-primary { box-shadow: none; }
 
 /* MODAIS GERAIS */
 .modal-overlay{ position:fixed; inset:0; background:rgba(0,0,0,.85); backdrop-filter:blur(6px); z-index:100; display:none; overflow-y:auto; padding:24px; }
@@ -182,6 +187,7 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
   header.admin{ padding:12px 16px; }
   .container{ padding:20px 16px 40px; }
   .fin-add-form { flex-direction: column; align-items: stretch; }
+  .fin-add-form select, .fin-add-form button { flex: 1; width: 100%; }
 }
 </style>
 </head>
@@ -192,7 +198,6 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
     <div class="brand"><div class="brand-mark">GREEN<br>ADMIN</div></div>
     <h1>Painel Admin</h1>
     <p>Green Conveniência e Tabacaria</p>
-    <!-- Adicionado o onsubmit direto na tag form para garantir que NÃO recarregue a página -->
     <form id="loginForm" onsubmit="event.preventDefault();">
       <label for="email">Email</label>
       <input type="email" id="email" name="email" required placeholder="seuemail@exemplo.com">
@@ -274,17 +279,42 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
           <button class="btn-voltar-fin" onclick="voltarMenuFin()">Voltar</button>
         </div>
         <div class="fin-dias" id="finListaDias"></div>
-        <div id="finCaixa" style="display:none;">
-          <h3 id="finTituloCaixa" style="margin-bottom:20px;">Caixa do Dia</h3>
+        
+        <div id="finCaixa" style="display:none; background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:20px; margin-top:20px; box-shadow:0 10px 30px -10px rgba(0,0,0,.5);">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; border-bottom:1px solid var(--line); padding-bottom:16px;">
+            <h3 id="finTituloCaixa">Caixa do Dia</h3>
+            <button class="btn-ghost" style="color:var(--red);" onclick="fecharCaixaAcao()" id="btnFecharCaixa">Fechar Caixa</button>
+          </div>
+
           <form class="fin-add-form" id="formTransacao" onsubmit="event.preventDefault();">
             <input type="text" id="finValor" required placeholder="Valor (R$)" class="mascara-moeda" autocomplete="off">
-            <select id="finMetodo" required><option value="DIN.">DIN.</option><option value="DÉB.">DÉB.</option><option value="CRÉD.">CRÉD.</option><option value="PIX">PIX</option></select>
+            <select id="finMetodo" required>
+              <option value="DIN.">DIN.</option><option value="DÉB.">DÉB.</option><option value="CRÉD.">CRÉD.</option><option value="PIX">PIX</option>
+            </select>
             <button type="submit" class="btn-primary">Lançar</button>
           </form>
-          <table class="fin-tabela" style="width:100%; border-collapse:collapse;">
-            <thead><tr><th>Hora</th><th>Método</th><th>Valor</th><th></th></tr></thead>
-            <tbody id="finTabelaBody"></tbody>
-          </table>
+
+          <!-- LAYOUT ANTIGO RESTAURADO AQUI -->
+          <div style="display:grid; grid-template-columns:2fr 1fr; gap:24px;">
+            <div>
+              <table class="fin-tabela" style="width:100%; border-collapse:collapse;">
+                <thead><tr><th>Hora</th><th>Método</th><th>Valor</th><th></th></tr></thead>
+                <tbody id="finTabelaBody"></tbody>
+              </table>
+            </div>
+            <div class="fin-resumo">
+              <h4>Resumo do Dia</h4>
+              <div class="fin-resumo-linha"><span>DÉB.</span><span id="resDeb">R$ 0,00</span></div>
+              <div class="fin-resumo-linha"><span>DIN.</span><span id="resDin">R$ 0,00</span></div>
+              <div class="fin-resumo-linha"><span>CRÉD.</span><span id="resCred">R$ 0,00</span></div>
+              <div class="fin-resumo-linha"><span>PIX</span><span id="resPix">R$ 0,00</span></div>
+              <div class="fin-resumo-total"><span>TOTAL</span><span id="resTotal">R$ 0,00</span></div>
+            </div>
+          </div>
+
+          <div style="margin-top:30px; padding-top:20px; border-top:1px dashed var(--line); text-align:center;" id="divApagarTudo">
+             <button class="btn-ghost" style="color:var(--red); border-color:rgba(230,57,70,.3); padding:10px 20px;" onclick="apagarTudoCaixa()">Apagar Todos os Lançamentos do Dia</button>
+          </div>
         </div>
       </div>
 
@@ -319,8 +349,11 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
           <button class="btn-voltar-fin" onclick="voltarMenuFin()">Voltar</button>
         </div>
         <div class="fin-dias" id="fluxoListaDias"></div>
-        <div id="fluxoCaixa" style="display:none;">
-          <h3 id="fluxoTituloCaixa" style="margin-bottom:20px;">Fluxo do Dia</h3>
+        <div id="fluxoCaixa" style="display:none; background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:20px; margin-top:20px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; border-bottom:1px solid var(--line); padding-bottom:16px;">
+            <h3 id="fluxoTituloCaixa">Fluxo do Dia</h3>
+            <button class="btn-ghost" onclick="fecharFluxo()">Voltar</button>
+          </div>
           <form class="fin-add-form" id="formFluxo" onsubmit="event.preventDefault();">
             <select id="fluxoTipo" required><option value="entrada">Entrada (+)</option><option value="saida">Saída (-)</option></select>
             <input type="text" id="fluxoValor" required placeholder="Valor (R$)" class="mascara-moeda" autocomplete="off">
@@ -956,18 +989,62 @@ async function carregarTransacoesDia() {
   try {
     const data = await api(`/api/admin/financeiro?ano=${$('#finAno').value}&mes=${$('#finMes').value}`);
     const trans = (data.transacoes || []).filter(t => t.data === finDataAtual);
+    const isFechado = diasFechados.find(d => d.data === finDataAtual && d.fechado === 1);
+    
+    $('#btnFecharCaixa').style.display = isFechado ? 'none' : 'block';
+    $('#formTransacao').style.display = isFechado ? 'none' : 'flex';
+    $('#divApagarTudo').style.display = isFechado ? 'none' : 'block';
+
+    let totDeb = 0, totDin = 0, totCred = 0, totPix = 0;
     $('#finTabelaBody').innerHTML = trans.length === 0 ? '<tr><td colspan="4" style="text-align:center; padding:20px; color:var(--muted);">Nenhum lançamento.</td></tr>' : '';
+    
     trans.forEach(t => {
-      $('#finTabelaBody').innerHTML += `<tr><td>${formatarHora(t.criado_em)}</td><td>${t.metodo_pagamento}</td><td style="color:var(--green); font-weight:bold;">${formatarMoedaExibir(t.valor)}</td><td><button onclick="deletarTransacao(${t.id})" style="color:var(--red);">X</button></td></tr>`;
+      if (t.metodo_pagamento === 'DÉB.') totDeb += t.valor;
+      if (t.metodo_pagamento === 'DIN.') totDin += t.valor;
+      if (t.metodo_pagamento === 'CRÉD.') totCred += t.valor;
+      if (t.metodo_pagamento === 'PIX') totPix += t.valor;
+      
+      $('#finTabelaBody').innerHTML += `<tr><td style="color:var(--muted); font-size:12px;">${formatarHora(t.criado_em)}</td><td>${t.metodo_pagamento}</td><td style="color:var(--green); font-weight:bold;">${formatarMoedaExibir(t.valor)}</td><td style="text-align:right;"><button onclick="deletarTransacao(${t.id})" style="color:var(--red);">X</button></td></tr>`;
     });
-  } catch (err) {}
+
+    $('#resDeb').textContent = formatarMoedaExibir(totDeb);
+    $('#resDin').textContent = formatarMoedaExibir(totDin);
+    $('#resCred').textContent = formatarMoedaExibir(totCred);
+    $('#resPix').textContent = formatarMoedaExibir(totPix);
+    $('#resTotal').textContent = formatarMoedaExibir(totDeb + totDin + totCred + totPix);
+  } catch (err) { toast('Erro: ' + err.message, true); }
 }
+
 $('#formTransacao').addEventListener('submit', async (e) => {
   e.preventDefault(); const btn = e.target.querySelector('button'); btn.disabled = true;
   try { await api('/api/admin/financeiro', { method: 'POST', body: JSON.stringify({ data: finDataAtual, valor: $('#finValor').value, metodo_pagamento: $('#finMetodo').value }) }); $('#finValor').value = ''; await carregarTransacoesDia(); } catch (err) { toast(err.message, true); } finally { btn.disabled = false; }
 });
 window.deletarTransacao = async (id) => { if (!confirm('Apagar?')) return; await api('/api/admin/financeiro?id=' + id, { method: 'DELETE' }); await carregarTransacoesDia(); };
+window.apagarTudoCaixa = async function() {
+  if (!confirm('Tem CERTEZA que deseja apagar TODOS os lançamentos deste dia? Isso não pode ser desfeito.')) return;
+  try { await api('/api/admin/financeiro/dia?data=' + finDataAtual, { method: 'DELETE' }); toast('Lançamentos apagados!'); await carregarTransacoesDia(); } catch (err) { toast('Erro: ' + err.message, true); }
+};
+window.fecharCaixaAcao = function() {
+  let totalStr = $('#resTotal').textContent.replace('R$', '').replace(/\s/g, '').replace(/\./g, '').replace(',', '.');
+  if (parseFloat(totalStr) <= 0) return toast('Caixa zerado.', true);
+  $('#valorFechado').textContent = $('#resTotal').textContent;
+  $('#modalConfirmCaixa').style.display = 'flex';
+};
+$('#btnConfirmarFechamento').addEventListener('click', async () => {
+  const btn = $('#btnConfirmarFechamento'); btn.disabled = true; btn.textContent = 'Fechando...';
+  try {
+    let totalStr = $('#valorFechado').textContent.replace('R$', '').replace(/\s/g, '').replace(/\./g, '').replace(',', '.');
+    const total = parseFloat(totalStr);
+    await api('/api/admin/financeiro/fechar', { method: 'POST', body: JSON.stringify({ data: finDataAtual, total }) });
+    $('#modalConfirmCaixa').style.display = 'none'; $('#modalSucessoCaixa').style.display = 'flex';
+  } catch (err) { toast(err.message, true); $('#modalConfirmCaixa').style.display = 'none'; }
+  finally { btn.disabled = false; btn.textContent = 'Sim, Fechar'; }
+});
+window.fecharModalSucesso = function() {
+  if (finDataAtual && $('#finCaixa').style.display === 'block') { carregarCaixaDias(); abrirCaixaDia(finDataAtual); }
+};
 
+/* ============================ PDV ============================ */
 async function carregarPdvDias() {
   const mes = $('#pdvMes').value, ano = $('#pdvAno').value;
   try {
@@ -1025,6 +1102,7 @@ async function finalizarVendaPdv() {
   try { await api('/api/admin/financeiro', { method: 'POST', body: JSON.stringify({ data: pdvDataAtual, valor: total, metodo_pagamento: $('#pdvMetodo').value }) }); pdvCarrinho = []; renderizarPdvCarrinho(); toast('Venda finalizada!'); } catch (err) { toast(err.message, true); }
 }
 
+/* ============================ FLUXO ============================ */
 async function carregarFluxoDias() {
   const mes = $('#fluxoMes').value, ano = $('#fluxoAno').value;
   const diasNoMes = new Date(ano, parseInt(mes), 0).getDate();
