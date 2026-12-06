@@ -198,7 +198,7 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
     <div class="brand"><div class="brand-mark">GREEN<br>ADMIN</div></div>
     <h1>Painel Admin</h1>
     <p>Green Conveniência e Tabacaria</p>
-    <form id="loginForm" onsubmit="event.preventDefault();">
+    <form id="loginForm">
       <label for="email">Email</label>
       <input type="email" id="email" name="email" required placeholder="seuemail@exemplo.com">
       <label for="senha">Senha</label>
@@ -247,7 +247,7 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
     <div class="tab-content" id="tab-categorias">
       <div class="toolbar"><h2>Gerenciar Categorias</h2></div>
       <div style="background:var(--surface); border-radius:12px; padding:24px; max-width:600px; margin-bottom:24px;">
-        <form id="formCategoria" onsubmit="event.preventDefault();" style="display:flex; gap:10px; flex-wrap:wrap;">
+        <form id="formCategoria" style="display:flex; gap:10px; flex-wrap:wrap;">
           <input type="text" id="catNome" placeholder="Nome da Categoria" required style="flex:1; padding:10px; border-radius:8px; background:var(--surface-2); border:1px solid var(--line); color:white;">
           <input type="number" id="catOrdem" placeholder="Ordem" value="0" style="width:100px; padding:10px; border-radius:8px; background:var(--surface-2); border:1px solid var(--line); color:white;">
           <button type="submit" class="btn-primary" style="width:auto; padding:10px 20px;">Criar</button>
@@ -266,9 +266,9 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
     <div class="tab-content" id="tab-financeiro">
       <div class="toolbar"><h2>Financeiro</h2></div>
       <div class="fin-menu" id="fin-menu">
-        <div class="fin-menu-card" onclick="abrirSubView('caixa')"><span>Controle de Caixa</span></div>
-        <div class="fin-menu-card" onclick="abrirSubView('pdv')"><span>Caixa (PDV)</span></div>
-        <div class="fin-menu-card" onclick="abrirSubView('fluxo')"><span>Entradas e Saídas</span></div>
+        <div class="fin-menu-card" data-fin="caixa"><span>Controle de Caixa</span></div>
+        <div class="fin-menu-card" data-fin="pdv"><span>Caixa (PDV)</span></div>
+        <div class="fin-menu-card" data-fin="fluxo"><span>Entradas e Saídas</span></div>
       </div>
 
       <!-- SUB-VIEW: CONTROLE DE CAIXA -->
@@ -276,17 +276,17 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
         <div class="fin-nav">
           <select id="finMes"><option value="01">Janeiro</option><option value="02">Fevereiro</option><option value="03">Março</option><option value="04">Abril</option><option value="05">Maio</option><option value="06">Junho</option><option value="07">Julho</option><option value="08">Agosto</option><option value="09">Setembro</option><option value="10">Outubro</option><option value="11">Novembro</option><option value="12">Dezembro</option></select>
           <select id="finAno"></select>
-          <button class="btn-voltar-fin" onclick="voltarMenuFin()">Voltar</button>
+          <button class="btn-voltar-fin" id="btnVoltarCaixa">Voltar</button>
         </div>
         <div class="fin-dias" id="finListaDias"></div>
         
         <div id="finCaixa" style="display:none; background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:20px; margin-top:20px; box-shadow:0 10px 30px -10px rgba(0,0,0,.5);">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; border-bottom:1px solid var(--line); padding-bottom:16px;">
             <h3 id="finTituloCaixa">Caixa do Dia</h3>
-            <button class="btn-ghost" style="color:var(--red);" onclick="fecharCaixaAcao()" id="btnFecharCaixa">Fechar Caixa</button>
+            <button class="btn-ghost" style="color:var(--red);" id="btnFecharCaixa">Fechar Caixa</button>
           </div>
 
-          <form class="fin-add-form" id="formTransacao" onsubmit="event.preventDefault();">
+          <form class="fin-add-form" id="formTransacao">
             <input type="text" id="finValor" required placeholder="Valor (R$)" class="mascara-moeda" autocomplete="off">
             <select id="finMetodo" required>
               <option value="DIN.">DIN.</option><option value="DÉB.">DÉB.</option><option value="CRÉD.">CRÉD.</option><option value="PIX">PIX</option>
@@ -312,7 +312,7 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
           </div>
 
           <div style="margin-top:30px; padding-top:20px; border-top:1px dashed var(--line); text-align:center;" id="divApagarTudo">
-             <button class="btn-ghost" style="color:var(--red); border-color:rgba(230,57,70,.3); padding:10px 20px;" onclick="apagarTudoCaixa()">Apagar Todos os Lançamentos do Dia</button>
+             <button class="btn-ghost" style="color:var(--red); border-color:rgba(230,57,70,.3); padding:10px 20px;" id="btnApagarCaixa">Apagar Todos os Lançamentos do Dia</button>
           </div>
         </div>
       </div>
@@ -322,7 +322,7 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
         <div class="fin-nav">
           <select id="pdvMes"><option value="01">Janeiro</option><option value="02">Fevereiro</option><option value="03">Março</option><option value="04">Abril</option><option value="05">Maio</option><option value="06">Junho</option><option value="07">Julho</option><option value="08">Agosto</option><option value="09">Setembro</option><option value="10">Outubro</option><option value="11">Novembro</option><option value="12">Dezembro</option></select>
           <select id="pdvAno"></select>
-          <button class="btn-voltar-fin" onclick="voltarMenuFin()">Voltar</button>
+          <button class="btn-voltar-fin" id="btnVoltarPdv">Voltar</button>
         </div>
         <div class="fin-dias" id="pdvListaDias"></div>
         <div class="pdv-container" id="pdvCaixa" style="display:none;">
@@ -335,7 +335,7 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
           <div style="margin:20px 0; font-size:24px; font-weight:800; color:var(--green);">Total: <span id="pdvTotal">R$ 0,00</span></div>
           <div class="pdv-pagamento" style="display:flex; gap:10px;">
             <select id="pdvMetodo" style="flex:1; padding:12px; border-radius:8px; background:var(--surface-2); border:1px solid var(--line); color:white;"><option value="DIN.">Dinheiro</option><option value="DÉB.">Débito</option><option value="CRÉD.">Crédito</option><option value="PIX">PIX</option></select>
-            <button class="btn-primary" onclick="finalizarVendaPdv()">Confirmar Pagamento</button>
+            <button class="btn-primary" id="btnFinalizarPdv">Confirmar Pagamento</button>
           </div>
         </div>
       </div>
@@ -345,15 +345,15 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
         <div class="fin-nav">
           <select id="fluxoMes"><option value="01">Janeiro</option><option value="02">Fevereiro</option><option value="03">Março</option><option value="04">Abril</option><option value="05">Maio</option><option value="06">Junho</option><option value="07">Julho</option><option value="08">Agosto</option><option value="09">Setembro</option><option value="10">Outubro</option><option value="11">Novembro</option><option value="12">Dezembro</option></select>
           <select id="fluxoAno"></select>
-          <button class="btn-voltar-fin" onclick="voltarMenuFin()">Voltar</button>
+          <button class="btn-voltar-fin" id="btnVoltarFluxo">Voltar</button>
         </div>
         <div class="fin-dias" id="fluxoListaDias"></div>
         <div id="fluxoCaixa" style="display:none; background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:20px; margin-top:20px;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; border-bottom:1px solid var(--line); padding-bottom:16px;">
             <h3 id="fluxoTituloCaixa">Fluxo do Dia</h3>
-            <button class="btn-ghost" onclick="fecharFluxo()">Voltar</button>
+            <button class="btn-ghost" id="btnFecharFluxo">Voltar</button>
           </div>
-          <form class="fin-add-form" id="formFluxo" onsubmit="event.preventDefault();">
+          <form class="fin-add-form" id="formFluxo">
             <select id="fluxoTipo" required><option value="entrada">Entrada (+)</option><option value="saida">Saída (-)</option></select>
             <input type="text" id="fluxoValor" required placeholder="Valor (R$)" class="mascara-moeda" autocomplete="off">
             <input type="text" id="fluxoDesc" required placeholder="Descrição" autocomplete="off">
@@ -371,7 +371,7 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
     <div class="tab-content" id="tab-contas">
       <div class="toolbar">
         <h2>Contas Abertas <small id="contadorContas">—</small></h2>
-        <button class="btn-new" onclick="abrirModalNovaConta()">+ Nova Conta</button>
+        <button class="btn-new" id="btnNovaConta">+ Nova Conta</button>
       </div>
       
       <div class="fin-dias" id="contasListaDias"></div>
@@ -379,7 +379,7 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
       <div id="contasDetalheDia" style="display:none;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; border-bottom:1px solid var(--line); padding-bottom:10px;">
           <h3 id="contasTituloDia">Contas do Dia</h3>
-          <button class="btn-ghost" onclick="fecharDetalheContas()">Voltar para os dias</button>
+          <button class="btn-ghost" id="btnVoltarContasDia">Voltar para os dias</button>
         </div>
         <div class="grid-produtos" id="listaContas"></div>
       </div>
@@ -389,7 +389,7 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
     <div class="tab-content" id="tab-caderneta">
       <div class="toolbar">
         <h2>Caderneta (Devedores) <small id="cadernetaContador">—</small></h2>
-        <button class="btn-new" onclick="abrirModalCaderneta()">+ Nova Anotação Direta</button>
+        <button class="btn-new" id="btnNovaCaderneta">+ Nova Anotação Direta</button>
       </div>
       <div id="caderneta-view-clientes" class="grid-produtos"></div>
     </div>
@@ -407,7 +407,7 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
       <div style="background:var(--surface); border-radius:12px; padding:24px; max-width:600px;">
         <h3>Base de Dados de Produtos</h3>
         <p style="color:var(--muted); margin-bottom:20px;">Gerencie o catálogo usado no PDV e Contas.</p>
-        <button class="btn-primary" onclick="mostrarAbaRegistro()" style="width:auto; padding:12px 24px;">Ir para Registro de Barras</button>
+        <button class="btn-primary" id="btnIrRegistro" style="width:auto; padding:12px 24px;">Ir para Registro de Barras</button>
       </div>
     </div>
 
@@ -415,7 +415,7 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
     <div class="tab-content" id="tab-registro">
       <div class="toolbar">
         <h2>Catálogo de Códigos de Barras</h2>
-        <button class="btn-ghost" onclick="voltarParaConfig()" style="margin-left:auto;">Voltar</button>
+        <button class="btn-ghost" id="btnVoltarConfig" style="margin-left:auto;">Voltar</button>
       </div>
       <div class="registro-container">
         <div class="registro-input-wrap">
@@ -436,9 +436,9 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
   <div class="modal-box">
     <div class="modal-head">
       <h3 id="modalTitulo">Novo produto</h3>
-      <button class="close" id="btnFecharModal">×</button>
+      <button class="close" data-close="modal">×</button>
     </div>
-    <form id="formProduto" onsubmit="event.preventDefault();">
+    <form id="formProduto">
       <div class="modal-body">
         <div class="form-grid">
           <div class="form-group full">
@@ -473,7 +473,7 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
           <div class="form-group full">
             <label>Variações (Opcional)</label>
             <div class="variacoes-container" id="containerVariacoes"></div>
-            <button type="button" class="btn-add-variacao" onclick="adicionarLinhaVariacao()">+ Adicionar Variação</button>
+            <button type="button" class="btn-add-variacao" id="btnAddVariacao">+ Adicionar Variação</button>
           </div>
 
           <div class="form-group full">
@@ -491,7 +491,7 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
         </div>
       </div>
       <div class="modal-foot">
-        <button type="button" class="btn-cancel" id="btnCancelar">Cancelar</button>
+        <button type="button" class="btn-cancel" data-close="modal">Cancelar</button>
         <button type="submit" class="btn-primary" id="btnSalvar">Salvar</button>
       </div>
     </form>
@@ -501,8 +501,8 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
 <!-- MODAL DE REGISTRO DE BARRAS -->
 <div class="modal-overlay" id="modalRegistro">
   <div class="modal-box" style="max-width:500px;">
-    <div class="modal-head"><h3 id="modalRegistroTitulo">Confirmar Registro</h3><button class="close" onclick="fecharModalRegistro()">×</button></div>
-    <form id="formRegistro" onsubmit="event.preventDefault();">
+    <div class="modal-head"><h3 id="modalRegistroTitulo">Confirmar Registro</h3><button class="close" data-close="modalRegistro">×</button></div>
+    <form id="formRegistro">
       <div class="modal-body">
         <div class="form-grid">
           <div class="form-group full"><label>Código de Barras</label><input type="text" id="regCodigo" readonly></div>
@@ -512,7 +512,7 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
         </div>
       </div>
       <div class="modal-foot">
-        <button type="button" class="btn-ghost" onclick="fecharModalRegistro()">Cancelar</button>
+        <button type="button" class="btn-ghost" data-close="modalRegistro">Cancelar</button>
         <button type="submit" class="btn-primary" id="btnSalvarReg">Salvar no Catálogo</button>
       </div>
     </form>
@@ -522,13 +522,13 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
 <!-- MODAL DE NOVA CONTA -->
 <div class="modal-overlay" id="modalNovaConta">
   <div class="modal-box" style="max-width:400px;">
-    <div class="modal-head"><h3>Abrir Conta</h3><button class="close" onclick="document.getElementById('modalNovaConta').classList.remove('show')">×</button></div>
-    <form id="formNovaConta" onsubmit="event.preventDefault();">
+    <div class="modal-head"><h3>Abrir Conta</h3><button class="close" data-close="modalNovaConta">×</button></div>
+    <form id="formNovaConta">
       <div class="modal-body">
         <div class="form-group full"><label>Nome do Cliente *</label><input type="text" id="novaContaNome" required placeholder="Ex: João" autocomplete="off"></div>
       </div>
       <div class="modal-foot">
-        <button type="button" class="btn-ghost" onclick="document.getElementById('modalNovaConta').classList.remove('show')">Cancelar</button>
+        <button type="button" class="btn-ghost" data-close="modalNovaConta">Cancelar</button>
         <button type="submit" class="btn-primary">Abrir Conta</button>
       </div>
     </form>
@@ -540,14 +540,14 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
   <div class="modal-box" style="max-width:750px;">
     <div class="modal-head">
       <h3 id="contaTitulo">Conta: Cliente</h3>
-      <button class="close" onclick="document.getElementById('modalConta').classList.remove('show')">×</button>
+      <button class="close" data-close="modalConta">×</button>
     </div>
     <div class="modal-body">
       <div style="display:flex; gap:10px; margin-bottom:20px; flex-wrap:wrap;">
         <input type="text" id="contaBipar" placeholder="Bipe o código do produto..." style="flex:1; padding:12px; border-radius:8px; background:var(--bg); border:1px solid var(--line-green); color:white; outline:none;">
         <input type="text" id="contaItemManual" placeholder="Ou digite um item..." style="flex:1; padding:12px; border-radius:8px; background:var(--bg); border:1px solid var(--line); color:white; outline:none;">
         <input type="text" id="contaPrecoManual" placeholder="R$ 0,00" class="mascara-moeda" style="width:100px; padding:12px; border-radius:8px; background:var(--bg); border:1px solid var(--line); color:white; outline:none;">
-        <button class="btn-primary" onclick="adicionarItemContaManual()" style="width:auto; padding:0 20px;">+ Add</button>
+        <button class="btn-primary" id="btnAddItemConta" style="width:auto; padding:0 20px;">+ Add</button>
       </div>
 
       <table class="fin-tabela" style="width:100%; border-collapse:collapse; margin-bottom:20px;">
@@ -567,8 +567,8 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
             <option value="CRÉD.">Crédito</option>
             <option value="PIX">PIX</option>
           </select>
-          <button class="btn-primary" onclick="fecharConta(true)" style="flex:1;">Receber e Fechar</button>
-          <button class="btn-ghost" onclick="fecharConta(false)" style="flex:1; border-color:var(--red); color:var(--red);">Deixar Fiado</button>
+          <button class="btn-primary" id="btnReceberConta" style="flex:1;">Receber e Fechar</button>
+          <button class="btn-ghost" id="btnFiarConta" style="flex:1; border-color:var(--red); color:var(--red);">Deixar Fiado</button>
         </div>
       </div>
     </div>
@@ -578,8 +578,8 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
 <!-- MODAL DE CADERNETA DIRETA -->
 <div class="modal-overlay" id="modalCaderneta">
   <div class="modal-box" style="max-width:400px;">
-    <div class="modal-head"><h3>Nova Anotação (Fiado)</h3><button class="close" onclick="document.getElementById('modalCaderneta').classList.remove('show')">×</button></div>
-    <form id="formCaderneta" onsubmit="event.preventDefault();">
+    <div class="modal-head"><h3>Nova Anotação (Fiado)</h3><button class="close" data-close="modalCaderneta">×</button></div>
+    <form id="formCaderneta">
       <div class="modal-body">
         <div class="form-grid">
           <div class="form-group full"><label>Nome do Cliente *</label><input type="text" id="cadNome" required autocomplete="off" style="text-transform: capitalize;"></div>
@@ -588,7 +588,7 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
         </div>
       </div>
       <div class="modal-foot">
-        <button type="button" class="btn-ghost" onclick="document.getElementById('modalCaderneta').classList.remove('show')">Cancelar</button>
+        <button type="button" class="btn-ghost" data-close="modalCaderneta">Cancelar</button>
         <button type="submit" class="btn-primary">Anotar</button>
       </div>
     </form>
@@ -668,6 +668,14 @@ async function api(path, opts = {}){
   return data;
 }
 
+// FECHAR MODAIS (Event Delegation)
+document.body.addEventListener('click', (e) => {
+  if (e.target.matches('[data-close]')) {
+    const modalId = e.target.dataset.close;
+    document.getElementById(modalId).classList.remove('show');
+  }
+});
+
 // LOGIN
 $('#loginForm').addEventListener('submit', async (e) => {
   e.preventDefault(); 
@@ -737,6 +745,7 @@ async function abrirDashboard(){
   }
 }
 
+// NAVEGAÇÃO DAS ABAS
 document.querySelectorAll('.nav-tabs button').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('.nav-tabs button').forEach(b => b.classList.remove('active'));
@@ -790,8 +799,8 @@ function renderizarProdutos(){
         <div class="preco">${formatarMoedaExibir(p.preco)}</div>
       </div>
       <div class="acoes">
-        <button class="btn-edit" onclick="editarProduto(${p.id})">Editar</button>
-        <button class="btn-del" onclick="deletarProduto(${p.id})">Excluir</button>
+        <button class="btn-edit btn-edit-prod" data-id="${p.id}">Editar</button>
+        <button class="btn-del btn-del-prod" data-id="${p.id}">Excluir</button>
       </div>
     </div>
   `).join('');
@@ -810,6 +819,8 @@ function adicionarLinhaVariacao(nome = '', preco = '') {
   `;
   container.appendChild(row);
 }
+
+$('#btnAddVariacao').addEventListener('click', () => adicionarLinhaVariacao());
 
 function abrirModal(produto = null){
   editandoId = produto ? produto.id : null;
@@ -837,17 +848,22 @@ function abrirModal(produto = null){
   $('#modal').classList.add('show'); 
 }
 
-function fecharModal(){ $('#modal').classList.remove('show'); editandoId = null; }
 $('#btnNovo').addEventListener('click', () => abrirModal());
-$('#btnFecharModal').addEventListener('click', fecharModal);
-$('#btnCancelar').addEventListener('click', fecharModal);
 
-window.editarProduto = (id) => { const p = produtos.find(x => x.id === id); if (p) abrirModal(p); };
 window.deletarProduto = async (id) => {
   if (!confirm(`Excluir produto?`)) return;
   try { await api('/api/produto?id=' + id, { method: 'DELETE' }); toast('Excluído'); carregarProdutos(); }
   catch (err){ toast('Erro: ' + err.message, true); }
 };
+
+document.body.addEventListener('click', (e) => {
+  if (e.target.matches('.btn-edit-prod')) {
+    const p = produtos.find(x => x.id == e.target.dataset.id); if (p) abrirModal(p);
+  }
+  if (e.target.matches('.btn-del-prod')) {
+    deletarProduto(e.target.dataset.id);
+  }
+});
 
 $('#uploadArea').addEventListener('click', () => $('#pFile').click());
 $('#pFile').addEventListener('change', async (e) => {
@@ -882,7 +898,7 @@ $('#formProduto').addEventListener('submit', async (e) => {
   try {
     if (editandoId){ dados.id = editandoId; await api('/api/produto', { method: 'PUT', body: JSON.stringify(dados) }); toast('Atualizado'); }
     else { await api('/api/produtos', { method: 'POST', body: JSON.stringify(dados) }); toast('Criado'); }
-    fecharModal(); carregarProdutos();
+    $('#modal').classList.remove('show'); carregarProdutos();
   } catch (err){ toast(err.message, true); }
   finally { btn.disabled = false; btn.textContent = 'Salvar'; }
 });
@@ -891,7 +907,7 @@ function renderizarCategorias() {
   $('#listaCategorias').innerHTML = categorias.map(c => `
     <div style="display:flex; justify-content:space-between; padding:12px; background:var(--surface-2); border-radius:8px; margin-bottom:8px; border:1px solid var(--line);">
       <span>${c.nome}</span>
-      <button onclick="deletarCategoria(${c.id})" style="color:var(--red); background:var(--red-soft); padding:6px 12px; border-radius:6px;">Excluir</button>
+      <button class="btn-del-cat" data-id="${c.id}" style="color:var(--red); background:var(--red-soft); padding:6px 12px; border-radius:6px;">Excluir</button>
     </div>
   `).join('');
 }
@@ -899,7 +915,12 @@ $('#formCategoria').addEventListener('submit', async (e) => {
   e.preventDefault(); const btn = e.target.querySelector('button'); btn.disabled = true;
   try { await api('/api/categorias', { method: 'POST', body: JSON.stringify({ nome: $('#catNome').value, ordem: parseInt($('#catOrdem').value) || 0 }) }); $('#catNome').value = ''; await carregarCategorias(); } catch (err) { toast(err.message, true); } finally { btn.disabled = false; }
 });
-window.deletarCategoria = async (id) => { if (!confirm('Excluir?')) return; try { await api('/api/categoria?id=' + id, { method: 'DELETE' }); await carregarCategorias(); } catch (err) { toast(err.message, true); } };
+document.body.addEventListener('click', async (e) => {
+  if (e.target.matches('.btn-del-cat')) {
+    if (!confirm('Excluir?')) return;
+    try { await api('/api/categoria?id=' + e.target.dataset.id, { method: 'DELETE' }); await carregarCategorias(); } catch (err) { toast(err.message, true); }
+  }
+});
 
 /* ============================ PEDIDOS ============================ */
 async function carregarPedidos(){
@@ -944,18 +965,25 @@ window.mudarStatusPedido = async (id, status) => {
 };
 
 /* ============================ FINANCEIRO ============================ */
-window.abrirSubView = function(view) {
-  $('#fin-menu').style.display = 'none';
-  document.querySelectorAll('.fin-subview').forEach(el => el.style.display = 'none');
-  if (view === 'caixa') { $('#view-caixa').style.display = 'block'; carregarCaixaDias(); }
-  else if (view === 'pdv') { $('#view-pdv').style.display = 'block'; carregarPdvDias(); }
-  else if (view === 'fluxo') { $('#view-fluxo').style.display = 'block'; carregarFluxoDias(); }
-};
-window.voltarMenuFin = function() {
+document.querySelectorAll('.fin-menu-card').forEach(card => {
+  card.addEventListener('click', () => {
+    const view = card.dataset.fin;
+    $('#fin-menu').style.display = 'none';
+    document.querySelectorAll('.fin-subview').forEach(el => el.style.display = 'none');
+    if (view === 'caixa') { $('#view-caixa').style.display = 'block'; carregarCaixaDias(); }
+    else if (view === 'pdv') { $('#view-pdv').style.display = 'block'; carregarPdvDias(); }
+    else if (view === 'fluxo') { $('#view-fluxo').style.display = 'block'; carregarFluxoDias(); }
+  });
+});
+
+function voltarMenuFin() {
   $('#fin-menu').style.display = 'flex';
   document.querySelectorAll('.fin-subview').forEach(el => el.style.display = 'none');
   fecharCaixa(); fecharPdv(); fecharFluxo();
-};
+}
+$('#btnVoltarCaixa').addEventListener('click', voltarMenuFin);
+$('#btnVoltarPdv').addEventListener('click', voltarMenuFin);
+$('#btnVoltarFluxo').addEventListener('click', voltarMenuFin);
 
 async function carregarCaixaDias() {
   const mes = $('#finMes').value, ano = $('#finAno').value;
@@ -968,9 +996,11 @@ async function carregarCaixaDias() {
       const diaStr = String(i).padStart(2, '0'), dataStr = `${ano}-${mes}-${diaStr}`;
       const isFechado = diasFechados.find(d => d.data === dataStr && d.fechado === 1);
       const card = document.createElement('div');
-      card.style.cssText = `background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:16px; text-align:center; cursor:pointer; ${isFechado ? 'border-color:rgba(230,57,70,.3); opacity:0.7;' : ''}`;
-      card.onclick = () => abrirCaixaDia(dataStr);
+      card.className = 'fin-dia-card';
+      card.style.cssText = `${isFechado ? 'border-color:rgba(230,57,70,.3); opacity:0.7;' : ''}`;
+      card.dataset.date = dataStr;
       card.innerHTML = `<h4>${diaStr}/${mes}</h4><p style="font-size:12px; color:${isFechado ? 'var(--red)' : 'var(--green)'};">${isFechado ? 'Fechado' : 'Aberto'}</p>`;
+      card.addEventListener('click', () => abrirCaixaDia(dataStr));
       listaDias.appendChild(card);
     }
   } catch (err) { toast('Erro: ' + err.message, true); }
@@ -982,7 +1012,7 @@ async function abrirCaixaDia(dataStr) {
   $('#finListaDias').style.display = 'none'; $('#finCaixa').style.display = 'block';
   await carregarTransacoesDia();
 }
-window.fecharCaixa = function() { $('#finListaDias').style.display = 'grid'; $('#finCaixa').style.display = 'none'; finDataAtual = ''; };
+function fecharCaixa() { $('#finListaDias').style.display = 'grid'; $('#finCaixa').style.display = 'none'; finDataAtual = ''; };
 
 async function carregarTransacoesDia() {
   try {
@@ -1003,7 +1033,7 @@ async function carregarTransacoesDia() {
       if (t.metodo_pagamento === 'CRÉD.') totCred += t.valor;
       if (t.metodo_pagamento === 'PIX') totPix += t.valor;
       
-      $('#finTabelaBody').innerHTML += `<tr><td style="color:var(--muted); font-size:12px;">${formatarHora(t.criado_em)}</td><td>${t.metodo_pagamento}</td><td style="color:var(--green); font-weight:bold;">${formatarMoedaExibir(t.valor)}</td><td style="text-align:right;"><button onclick="deletarTransacao(${t.id})" style="color:var(--red);">X</button></td></tr>`;
+      $('#finTabelaBody').innerHTML += `<tr><td style="color:var(--muted); font-size:12px;">${formatarHora(t.criado_em)}</td><td>${t.metodo_pagamento}</td><td style="color:var(--green); font-weight:bold;">${formatarMoedaExibir(t.valor)}</td><td style="text-align:right;"><button class="btn-del-trans" data-id="${t.id}" style="color:var(--red);">X</button></td></tr>`;
     });
 
     $('#resDeb').textContent = formatarMoedaExibir(totDeb);
@@ -1018,30 +1048,25 @@ $('#formTransacao').addEventListener('submit', async (e) => {
   e.preventDefault(); const btn = e.target.querySelector('button'); btn.disabled = true;
   try { await api('/api/admin/financeiro', { method: 'POST', body: JSON.stringify({ data: finDataAtual, valor: $('#finValor').value, metodo_pagamento: $('#finMetodo').value }) }); $('#finValor').value = ''; await carregarTransacoesDia(); } catch (err) { toast(err.message, true); } finally { btn.disabled = false; }
 });
-window.deletarTransacao = async (id) => { if (!confirm('Apagar?')) return; await api('/api/admin/financeiro?id=' + id, { method: 'DELETE' }); await carregarTransacoesDia(); };
-window.apagarTudoCaixa = async function() {
+document.body.addEventListener('click', async (e) => {
+  if (e.target.matches('.btn-del-trans')) {
+    if (!confirm('Apagar?')) return;
+    await api('/api/admin/financeiro?id=' + e.target.dataset.id, { method: 'DELETE' }); await carregarTransacoesDia();
+  }
+});
+$('#btnApagarCaixa').addEventListener('click', async () => {
   if (!confirm('Tem CERTEZA que deseja apagar TODOS os lançamentos deste dia? Isso não pode ser desfeito.')) return;
   try { await api('/api/admin/financeiro/dia?data=' + finDataAtual, { method: 'DELETE' }); toast('Lançamentos apagados!'); await carregarTransacoesDia(); } catch (err) { toast('Erro: ' + err.message, true); }
-};
-window.fecharCaixaAcao = function() {
+});
+$('#btnFecharCaixa').addEventListener('click', () => {
   let totalStr = $('#resTotal').textContent.replace('R$', '').replace(/\s/g, '').replace(/\./g, '').replace(',', '.');
   if (parseFloat(totalStr) <= 0) return toast('Caixa zerado.', true);
-  $('#valorFechado').textContent = $('#resTotal').textContent;
-  $('#modalConfirmCaixa').style.display = 'flex';
-};
-$('#btnConfirmarFechamento').addEventListener('click', async () => {
-  const btn = $('#btnConfirmarFechamento'); btn.disabled = true; btn.textContent = 'Fechando...';
-  try {
-    let totalStr = $('#valorFechado').textContent.replace('R$', '').replace(/\s/g, '').replace(/\./g, '').replace(',', '.');
-    const total = parseFloat(totalStr);
-    await api('/api/admin/financeiro/fechar', { method: 'POST', body: JSON.stringify({ data: finDataAtual, total }) });
-    $('#modalConfirmCaixa').style.display = 'none'; $('#modalSucessoCaixa').style.display = 'flex';
-  } catch (err) { toast(err.message, true); $('#modalConfirmCaixa').style.display = 'none'; }
-  finally { btn.disabled = false; btn.textContent = 'Sim, Fechar'; }
+  if(confirm("Deseja fechar o caixa com total de " + $('#resTotal').textContent + "?")) {
+     api('/api/admin/financeiro/fechar', { method: 'POST', body: JSON.stringify({ data: finDataAtual, total: parseFloat(totalStr) }) })
+     .then(() => { toast('Caixa fechado!'); carregarCaixaDias(); abrirCaixaDia(finDataAtual); })
+     .catch(err => toast(err.message, true));
+  }
 });
-window.fecharModalSucesso = function() {
-  if (finDataAtual && $('#finCaixa').style.display === 'block') { carregarCaixaDias(); abrirCaixaDia(finDataAtual); }
-};
 
 /* ============================ PDV ============================ */
 async function carregarPdvDias() {
@@ -1055,9 +1080,10 @@ async function carregarPdvDias() {
       const diaStr = String(i).padStart(2, '0'), dataStr = `${ano}-${mes}-${diaStr}`;
       const isFechado = diasFechadosPdv.find(d => d.data === dataStr && d.fechado === 1);
       const card = document.createElement('div');
-      card.style.cssText = `background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:16px; text-align:center; cursor:pointer; ${isFechado ? 'border-color:rgba(230,57,70,.3); opacity:0.7;' : ''}`;
-      card.onclick = () => abrirPdvDia(dataStr);
+      card.className = 'fin-dia-card';
+      card.style.cssText = `${isFechado ? 'border-color:rgba(230,57,70,.3); opacity:0.7;' : ''}`;
       card.innerHTML = `<h4>${diaStr}/${mes}</h4><p style="font-size:12px; color:${isFechado ? 'var(--red)' : 'var(--green)'};">${isFechado ? 'Fechado' : 'Aberto'}</p>`;
+      card.addEventListener('click', () => abrirPdvDia(dataStr));
       listaDias.appendChild(card);
     }
   } catch (err) {}
@@ -1070,7 +1096,7 @@ async function abrirPdvDia(dataStr) {
   if (isFechado) { $('#pdvBipar').disabled = true; $('#pdvBipar').placeholder = "Caixa Fechado"; } 
   else { $('#pdvBipar').disabled = false; $('#pdvBipar').placeholder = "Bipe o código..."; setTimeout(() => $('#pdvBipar').focus(), 100); }
 }
-window.fecharPdv = function() { $('#pdvListaDias').style.display = 'grid'; $('#pdvCaixa').style.display = 'none'; pdvDataAtual = ''; pdvCarrinho = []; renderizarPdvCarrinho(); };
+function fecharPdv() { $('#pdvListaDias').style.display = 'grid'; $('#pdvCaixa').style.display = 'none'; pdvDataAtual = ''; pdvCarrinho = []; renderizarPdvCarrinho(); };
 
 $('#pdvBipar').addEventListener('keypress', async (e) => {
   if (e.key === 'Enter') {
@@ -1090,16 +1116,18 @@ function renderizarPdvCarrinho() {
   let total = 0;
   tbody.innerHTML = pdvCarrinho.map((item, index) => {
     const sub = item.preco * item.qtd; total += sub;
-    return `<tr><td>${item.nome}</td><td>${item.qtd}</td><td>${formatarMoedaExibir(item.preco)}</td><td style="color:var(--green); font-weight:bold;">${formatarMoedaExibir(sub)}</td><td><button onclick="removerItemPdv(${index})" style="color:var(--red);">×</button></td></tr>`;
+    return `<tr><td>${item.nome}</td><td>${item.qtd}</td><td>${formatarMoedaExibir(item.preco)}</td><td style="color:var(--green); font-weight:bold;">${formatarMoedaExibir(sub)}</td><td><button class="btn-rm-pdv" data-idx="${index}" style="color:var(--red);">×</button></td></tr>`;
   }).join('');
   $('#pdvTotal').textContent = formatarMoedaExibir(total);
 }
-window.removerItemPdv = function(index) { pdvCarrinho.splice(index, 1); renderizarPdvCarrinho(); };
-async function finalizarVendaPdv() {
+document.body.addEventListener('click', (e) => {
+  if (e.target.matches('.btn-rm-pdv')) { pdvCarrinho.splice(e.target.dataset.idx, 1); renderizarPdvCarrinho(); }
+});
+$('#btnFinalizarPdv').addEventListener('click', async () => {
   if (pdvCarrinho.length === 0) return toast('Adicione itens.', true);
   const total = pdvCarrinho.reduce((acc, item) => acc + (item.preco * item.qtd), 0);
   try { await api('/api/admin/financeiro', { method: 'POST', body: JSON.stringify({ data: pdvDataAtual, valor: total, metodo_pagamento: $('#pdvMetodo').value }) }); pdvCarrinho = []; renderizarPdvCarrinho(); toast('Venda finalizada!'); } catch (err) { toast(err.message, true); }
-}
+});
 
 /* ============================ FLUXO ============================ */
 async function carregarFluxoDias() {
@@ -1110,8 +1138,8 @@ async function carregarFluxoDias() {
     const diaStr = String(i).padStart(2, '0'), dataStr = `${ano}-${mes}-${diaStr}`;
     const card = document.createElement('div');
     card.style.cssText = 'background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:16px; text-align:center; cursor:pointer;';
-    card.onclick = () => abrirFluxoDia(dataStr);
     card.innerHTML = `<h4>${diaStr}/${mes}</h4><p style="font-size:12px; color:var(--green);">Ver fluxo</p>`;
+    card.addEventListener('click', () => abrirFluxoDia(dataStr));
     listaDias.appendChild(card);
   }
 }
@@ -1121,19 +1149,25 @@ async function abrirFluxoDia(dataStr) {
   $('#fluxoListaDias').style.display = 'none'; $('#fluxoCaixa').style.display = 'block';
   await carregarFluxoDia();
 }
-window.fecharFluxo = function() { $('#fluxoListaDias').style.display = 'grid'; $('#fluxoCaixa').style.display = 'none'; fluxoDataAtual = ''; };
+function fecharFluxo() { $('#fluxoListaDias').style.display = 'grid'; $('#fluxoCaixa').style.display = 'none'; fluxoDataAtual = ''; };
+$('#btnFecharFluxo').addEventListener('click', fecharFluxo);
 async function carregarFluxoDia() {
   try {
     const data = await api(`/api/admin/fluxo?ano=${$('#fluxoAno').value}&mes=${$('#fluxoMes').value}`);
     const trans = (data.fluxo || []).filter(t => t.data === fluxoDataAtual);
-    $('#fluxoTabelaBody').innerHTML = trans.map(t => `<tr><td>${t.descricao}</td><td style="color:${t.tipo==='entrada'?'var(--green)':'var(--red)'}; font-weight:bold;">${t.tipo==='entrada'?'+':'-'} ${formatarMoedaExibir(t.valor)}</td><td><button onclick="deletarFluxo(${t.id})" style="color:var(--red);">X</button></td></tr>`).join('');
+    $('#fluxoTabelaBody').innerHTML = trans.map(t => `<tr><td>${t.descricao}</td><td style="color:${t.tipo==='entrada'?'var(--green)':'var(--red)'}; font-weight:bold;">${t.tipo==='entrada'?'+':'-'} ${formatarMoedaExibir(t.valor)}</td><td><button class="btn-del-fluxo" data-id="${t.id}" style="color:var(--red);">X</button></td></tr>`).join('');
   } catch (err) {}
 }
 $('#formFluxo').addEventListener('submit', async (e) => {
   e.preventDefault(); const btn = e.target.querySelector('button'); btn.disabled = true;
   try { await api('/api/admin/fluxo', { method: 'POST', body: JSON.stringify({ data: fluxoDataAtual, tipo: $('#fluxoTipo').value, valor: $('#fluxoValor').value, descricao: $('#fluxoDesc').value }) }); $('#fluxoValor').value = ''; $('#fluxoDesc').value = ''; await carregarFluxoDia(); } catch (err) { toast(err.message, true); } finally { btn.disabled = false; }
 });
-window.deletarFluxo = async (id) => { if (!confirm('Apagar?')) return; await api('/api/admin/fluxo?id=' + id, { method: 'DELETE' }); await carregarFluxoDia(); };
+document.body.addEventListener('click', async (e) => {
+  if (e.target.matches('.btn-del-fluxo')) {
+    if (!confirm('Apagar?')) return;
+    await api('/api/admin/fluxo?id=' + e.target.dataset.id, { method: 'DELETE' }); await carregarFluxoDia();
+  }
+});
 
 /* ============================ CONTAS (CONSUMO) ============================ */
 async function carregarContas() {
@@ -1167,9 +1201,8 @@ function renderizarContasDias() {
     const partes = dataStr.split('-');
     const qtd = agrupado[dataStr].length;
     
-    // CORREÇÃO CRÍTICA AQUI: Usando data-attribute para não quebrar as aspas
     return `
-      <div class="fin-dia-card" data-data="${dataStr}" onclick="abrirDetalheContas(this.dataset.data)">
+      <div class="fin-dia-card" data-data="${dataStr}">
         <h4>${partes[2]}/${partes[1]}/${partes[0]}</h4>
         <p>${qtd} conta(s)</p>
       </div>
@@ -1177,7 +1210,13 @@ function renderizarContasDias() {
   }).join('');
 }
 
-window.abrirDetalheContas = function(dataStr) {
+document.body.addEventListener('click', (e) => {
+  if (e.target.closest('.fin-dia-card') && e.target.closest('#contasListaDias')) {
+    abrirDetalheContas(e.target.closest('.fin-dia-card').dataset.data);
+  }
+});
+
+function abrirDetalheContas(dataStr) {
   contaDataAtual = dataStr;
   const partes = dataStr.split('-');
   $('#contasTituloDia').textContent = `Contas do Dia: ${partes[2]}/${partes[1]}/${partes[0]}`;
@@ -1193,7 +1232,7 @@ window.abrirDetalheContas = function(dataStr) {
   }
 
   lista.innerHTML = contasDoDia.map(c => `
-    <div class="card-prod" style="cursor:pointer; border-color:var(--line-green);" onclick="abrirDetalhesConta(${c.id})">
+    <div class="card-prod card-conta" style="cursor:pointer; border-color:var(--line-green);" data-id="${c.id}">
       <div class="info" style="padding:20px;">
         <div style="display:flex; justify-content:space-between; align-items:center;">
           <div>
@@ -1206,19 +1245,25 @@ window.abrirDetalheContas = function(dataStr) {
       </div>
     </div>
   `).join('');
-};
+}
 
-window.fecharDetalheContas = function() {
+document.body.addEventListener('click', (e) => {
+  if (e.target.closest('.card-conta')) {
+    abrirDetalhesConta(Number(e.target.closest('.card-conta').dataset.id));
+  }
+});
+
+$('#btnVoltarContasDia').addEventListener('click', () => {
   $('#contasListaDias').style.display = 'grid';
   $('#contasDetalheDia').style.display = 'none';
   contaDataAtual = '';
-};
+});
 
-window.abrirModalNovaConta = function() {
+$('#btnNovaConta').addEventListener('click', () => {
   $('#novaContaNome').value = '';
   $('#modalNovaConta').classList.add('show');
   setTimeout(() => $('#novaContaNome').focus(), 100);
-};
+});
 
 $('#formNovaConta').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -1234,7 +1279,7 @@ $('#formNovaConta').addEventListener('submit', async (e) => {
   finally { btn.disabled = false; }
 });
 
-window.abrirDetalhesConta = function(id) {
+function abrirDetalhesConta(id) {
   contaAtual = contas.find(c => c.id === id);
   if (!contaAtual) return;
 
@@ -1242,7 +1287,7 @@ window.abrirDetalhesConta = function(id) {
   renderizarItensConta();
   $('#modalConta').classList.add('show');
   setTimeout(() => $('#contaBipar').focus(), 100);
-};
+}
 
 function renderizarItensConta() {
   const tbody = $('#contaItensBody');
@@ -1262,7 +1307,7 @@ function renderizarItensConta() {
         <td>${item.quantidade}</td>
         <td>${formatarMoedaExibir(item.preco)}</td>
         <td style="color:var(--green); font-weight:bold;">${formatarMoedaExibir(sub)}</td>
-        <td style="text-align:right;"><button onclick="removerItemConta(${item.id})" style="color:var(--red); font-size:18px;">×</button></td>
+        <td style="text-align:right;"><button class="btn-remover-item" data-id="${item.id}" style="color:var(--red); font-size:18px;">×</button></td>
       </tr>
     `;
   }).join('');
@@ -1287,7 +1332,7 @@ $('#contaBipar').addEventListener('keypress', async (e) => {
   }
 });
 
-window.adicionarItemContaManual = async function() {
+$('#btnAddItemConta').addEventListener('click', async () => {
   const nome = $('#contaItemManual').value.trim();
   const preco = $('#contaPrecoManual').value;
   if (!nome || !contaAtual) return toast('Digite o nome do item.', true);
@@ -1299,25 +1344,27 @@ window.adicionarItemContaManual = async function() {
     contaAtual = contas.find(c => c.id === contaAtual.id);
     renderizarItensConta();
   } catch (err) { toast(err.message, true); }
-};
+});
 
-window.removerItemConta = async function(itemId) {
-  if (!contaAtual) return;
-  try {
-    await api('/api/admin/comandas/item?id=' + itemId, { method: 'DELETE' });
-    await carregarContas();
-    contaAtual = contas.find(c => c.id === contaAtual.id);
-    renderizarItensConta();
-  } catch (err) { toast(err.message, true); }
-};
+document.body.addEventListener('click', async (e) => {
+  if (e.target.matches('.btn-remover-item')) {
+    if (!contaAtual) return;
+    try {
+      await api('/api/admin/comandas/item?id=' + e.target.dataset.id, { method: 'DELETE' });
+      await carregarContas();
+      contaAtual = contas.find(c => c.id === contaAtual.id);
+      renderizarItensConta();
+    } catch (err) { toast(err.message, true); }
+  }
+});
 
-window.fecharConta = async function(pago) {
+async function fecharConta(pago) {
   if (!contaAtual || contaAtual.itens.length === 0) return toast('Conta vazia.', true);
   
   const acao = pago ? 'RECEBER' : 'DEIXAR FIADO';
   if (!confirm(`Deseja ${acao} a conta de ${contaAtual.cliente_nome} no valor de ${$('#contaTotal').textContent}?`)) return;
 
-  const btn = document.querySelector(`#modalConta .btn-primary`);
+  const btn = pago ? $('#btnReceberConta') : $('#btnFiarConta');
   btn.disabled = true; btn.textContent = 'Processando...';
 
   try {
@@ -1336,8 +1383,10 @@ window.fecharConta = async function(pago) {
     if (contaDataAtual) abrirDetalheContas(contaDataAtual);
     if (!pago) await carregarCaderneta();
   } catch (err) { toast(err.message, true); } 
-  finally { btn.disabled = false; btn.textContent = 'Receber e Fechar'; }
-};
+  finally { btn.disabled = false; btn.textContent = pago ? 'Receber e Fechar' : 'Deixar Fiado'; }
+}
+$('#btnReceberConta').addEventListener('click', () => fecharConta(true));
+$('#btnFiarConta').addEventListener('click', () => fecharConta(false));
 
 /* ============================ CADERNETA ============================ */
 async function carregarCaderneta() {
@@ -1357,7 +1406,6 @@ function renderizarCaderneta() {
   container.innerHTML = Object.values(agrupado).map(c => {
     const styleCor = getCorDevedor(c.total);
     
-    // CORREÇÃO CRÍTICA AQUI: Usando data-attribute para não quebrar as aspas
     return `
       <div style="background:var(--surface); border:1px solid ${styleCor.border}; border-radius:12px; padding:20px; display:flex; flex-direction:column; gap:12px;">
         <div style="display:flex; justify-content:space-between; align-items:flex-start;">
@@ -1366,16 +1414,23 @@ function renderizarCaderneta() {
           </div>
           <div style="font-size:22px; font-weight:900; color:${styleCor.cor};">${formatarMoedaExibir(c.total)}</div>
         </div>
-        <button data-nome="${c.nome}" onclick="quitarTudoCliente(this.dataset.nome)" style="width:100%; padding:10px; background:${styleCor.bg}; color:${styleCor.cor}; border:1px solid ${styleCor.border}; border-radius:8px; font-weight:700;">OK (Quitar Tudo)</button>
+        <button class="btn-quitar" data-nome="${c.nome}" style="width:100%; padding:10px; background:${styleCor.bg}; color:${styleCor.cor}; border:1px solid ${styleCor.border}; border-radius:8px; font-weight:700;">OK (Quitar Tudo)</button>
       </div>
     `;
   }).join('');
 }
-window.quitarTudoCliente = async function(nome) {
-  if (!confirm(`Quitar TODAS as dívidas de ${nome}?`)) return;
-  try { await api('/api/admin/caderneta/cliente?nome=' + encodeURIComponent(nome), { method: 'DELETE' }); toast('Cliente quitado!'); await carregarCaderneta(); } catch (err) { toast(err.message, true); }
-};
-window.abrirModalCaderneta = function() { $('#cadNome').value = ''; $('#cadValor').value = ''; $('#cadData').value = new Date().toISOString().split('T')[0]; $('#modalCaderneta').classList.add('show'); };
+document.body.addEventListener('click', async (e) => {
+  if (e.target.matches('.btn-quitar')) {
+    const nome = e.target.dataset.nome;
+    if (!confirm(`Quitar TODAS as dívidas de ${nome}?`)) return;
+    try { await api('/api/admin/caderneta/cliente?nome=' + encodeURIComponent(nome), { method: 'DELETE' }); toast('Cliente quitado!'); await carregarCaderneta(); } catch (err) { toast(err.message, true); }
+  }
+});
+
+$('#btnNovaCaderneta').addEventListener('click', () => {
+  $('#cadNome').value = ''; $('#cadValor').value = ''; $('#cadData').value = new Date().toISOString().split('T')[0]; $('#modalCaderneta').classList.add('show');
+});
+
 $('#formCaderneta').addEventListener('submit', async (e) => {
   e.preventDefault(); const btn = e.target.querySelector('button'); btn.disabled = true;
   try { await api('/api/admin/caderneta', { method: 'POST', body: JSON.stringify({ cliente_nome: $('#cadNome').value, data: $('#cadData').value, valor: $('#cadValor').value }) }); toast('Anotação salva!'); $('#modalCaderneta').classList.remove('show'); await carregarCaderneta(); } catch (err) { toast(err.message, true); } finally { btn.disabled = false; }
@@ -1394,23 +1449,27 @@ $('#btnStatusLoja').addEventListener('click', async () => {
   try { await api('/api/config/status', { method: 'PUT', body: JSON.stringify({ status: novoStatus }) }); carregarStatusLoja(); } catch (err) { toast(err.message, true); }
 });
 
-function mostrarAbaRegistro() {
+$('#btnIrRegistro').addEventListener('click', () => {
   document.querySelectorAll('.nav-tabs button').forEach(b => b.classList.remove('active'));
   document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
   $('#tab-registro').classList.add('active'); carregarRegistrosBarras();
-}
-function voltarParaConfig() {
+});
+$('#btnVoltarConfig').addEventListener('click', () => {
   document.querySelectorAll('.nav-tabs button').forEach(b => b.classList.remove('active'));
   document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
   $('#tab-config').classList.add('active'); document.querySelector('.nav-tabs button[data-tab="config"]').classList.add('active');
-}
+});
 async function carregarRegistrosBarras() {
   try {
     const data = await api('/api/admin/registro-barras'); registrosBarras = data.registros || [];
-    $('#tabelaRegistrosBody').innerHTML = registrosBarras.map(r => `<tr><td>${r.nome}</td><td>${r.marca||'-'}</td><td>${formatarMoedaExibir(r.preco)}</td><td>${r.codigo_barras}</td><td><button onclick="deletarRegistro(${r.id})" style="color:var(--red);">X</button></td></tr>`).join('');
+    $('#tabelaRegistrosBody').innerHTML = registrosBarras.map(r => `<tr><td>${r.nome}</td><td>${r.marca||'-'}</td><td>${formatarMoedaExibir(r.preco)}</td><td>${r.codigo_barras}</td><td><button class="btn-del-reg" data-id="${r.id}" style="color:var(--red);">X</button></td></tr>`).join('');
   } catch (err) {}
 }
-window.deletarRegistro = async (id) => { if (!confirm('Apagar?')) return; await api('/api/admin/registro-barras?id=' + id, { method: 'DELETE' }); carregarRegistrosBarras(); };
+document.body.addEventListener('click', async (e) => {
+  if (e.target.matches('.btn-del-reg')) {
+    if (!confirm('Apagar?')) return; await api('/api/admin/registro-barras?id=' + e.target.dataset.id, { method: 'DELETE' }); carregarRegistrosBarras();
+  }
+});
 
 if (token) { abrirDashboard(); }
 </script>
