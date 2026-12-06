@@ -117,7 +117,7 @@ export async function onRequest(context){
     if (rota === 'admin/caderneta/cliente' && metodo === 'DELETE') return deletarClienteCaderneta(context);
 
     // ==========================================
-    // CONTAS (CONSUMO NO LOCAL - Antigas Comandas)
+    // CONTAS (CONSUMO NO LOCAL)
     // ==========================================
     if (rota === 'admin/comandas' && metodo === 'GET') return listarComandas(context);
     if (rota === 'admin/comandas' && metodo === 'POST') return criarComanda(context);
@@ -134,21 +134,29 @@ export async function onRequest(context){
 }
 
 /* ============================================================
- * CONTAS (CONSUMO NO LOCAL)
+ * CONTAS (CONSUMO NO LOCAL) - ADAPTADO PARA O SEU BANCO
  * ============================================================ */
 async function listarComandas({ request, env }){
   const user = await autenticar(request, env);
   if (!user) return erro('Não autenticado', 401);
   
-  // Seleciona todos os campos. Vamos processar a data no front-end.
   const { results: comandas } = await env.DB.prepare(
-    "SELECT * FROM comandas WHERE status = 'aberta' ORDER BY criado_em ASC"
+    "SELECT * FROM comandas ORDER BY criado_em ASC"
   ).all();
   
   for (let c of comandas) {
     const { results: itens } = await env.DB.prepare('SELECT * FROM comanda_itens WHERE comanda_id = ?').bind(c.id).all();
-    c.itens = itens;
-    c.total = itens.reduce((acc, item) => acc + (item.preco * item.quantidade), 0);
+    
+    // Converte os nomes das colunas do seu banco (descricao/valor_unitario) para o que o frontend usa (nome/preco)
+    c.itens = itens.map(i => ({
+      id: i.id,
+      comanda_id: i.comanda_id,
+      nome: i.descricao,
+      preco: i.valor_unitario,
+      quantidade: i.quantidade
+    }));
+    
+    c.total = c.itens.reduce((acc, item) => acc + (item.preco * item.quantidade), 0);
   }
   
   return json({ ok: true, comandas });
@@ -169,7 +177,7 @@ async function adicionarItemComanda({ request, env }){
   const user = await autenticar(request, env);
   if (!user) return erro('Não autenticado', 401);
   
-  const { comanda_id, codigo_barras, nome, preco } = await request.json();
+  const { comanda_id, nome, preco } = await request.json(); // Ignoramos o codigo_barras pois seu banco não tem essa coluna
   if (!comanda_id || !nome || preco === undefined) return erro('Dados incompletos');
   
   let precoLimpo = 0;
@@ -178,13 +186,15 @@ async function adicionarItemComanda({ request, env }){
     precoLimpo = parseFloat(str) || 0;
   }
 
-  const itemExistente = await env.DB.prepare('SELECT * FROM comanda_itens WHERE comanda_id = ? AND (codigo_barras = ? OR nome = ?)').bind(comanda_id, codigo_barras || '', nome).first();
+  // Busca pelo nome na coluna 'descricao'
+  const itemExistente = await env.DB.prepare('SELECT * FROM comanda_itens WHERE comanda_id = ? AND descricao = ?').bind(comanda_id, nome).first();
   
   if (itemExistente) {
     await env.DB.prepare('UPDATE comanda_itens SET quantidade = quantidade + 1 WHERE id = ?').bind(itemExistente.id).run();
   } else {
-    await env.DB.prepare('INSERT INTO comanda_itens (comanda_id, codigo_barras, nome, preco, quantidade) VALUES (?, ?, ?, ?, 1)')
-      .bind(comanda_id, codigo_barras || null, nome, precoLimpo).run();
+    // Insere usando as colunas que você criou: descricao e valor_unitario
+    await env.DB.prepare('INSERT INTO comanda_itens (comanda_id, descricao, valor_unitario, quantidade) VALUES (?, ?, ?, 1)')
+      .bind(comanda_id, nome, precoLimpo).run();
   }
   
   return json({ ok: true });
@@ -220,12 +230,14 @@ async function fecharComanda({ request, env }){
   const { results: itens } = await env.DB.prepare('SELECT * FROM comanda_itens WHERE comanda_id = ?').bind(comanda_id).all();
   if (itens.length === 0) return erro('Conta vazia');
   
-  const total = itens.reduce((acc, item) => acc + (item.preco * item.quantidade), 0);
+  // Calcula o total usando 'valor_unitario'
+  const total = itens.reduce((acc, item) => acc + (item.valor_unitario * item.quantidade), 0);
   const dataStr = data || new Date().toISOString().split('T')[0];
   
   if (pago) {
     await env.DB.prepare('INSERT INTO financeiro (data, valor, metodo_pagamento) VALUES (?, ?, ?)').bind(dataStr, total, metodo_pagamento || 'DIN.').run();
   } else {
+    // Joga pra caderneta somando se já existir
     const existing = await env.DB.prepare(
       'SELECT id, valor FROM caderneta WHERE LOWER(cliente_nome) = LOWER(?)'
     ).bind(comanda.cliente_nome).first();
@@ -240,7 +252,9 @@ async function fecharComanda({ request, env }){
     }
   }
   
-  await env.DB.prepare("UPDATE comandas SET status = 'fechada' WHERE id = ?").bind(comanda_id).run();
+  // Como você não criou a coluna 'status', nós simplesmente deletamos a conta fechada
+  await env.DB.prepare('DELETE FROM comanda_itens WHERE comanda_id = ?').bind(comanda_id).run();
+  await env.DB.prepare('DELETE FROM comandas WHERE id = ?').bind(comanda_id).run();
   
   return json({ ok: true });
 }
