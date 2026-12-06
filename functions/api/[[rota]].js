@@ -109,12 +109,22 @@ export async function onRequest(context){
     if (rota === 'admin/financeiro/status' && metodo === 'GET') return statusCaixa(context);
 
     // ==========================================
-    // CADERNETA (FIADO) - NOVAS ROTAS
+    // CADERNETA (FIADO)
     // ==========================================
     if (rota === 'admin/caderneta' && metodo === 'GET') return listarCaderneta(context);
     if (rota === 'admin/caderneta' && metodo === 'POST') return criarCaderneta(context);
     if (rota === 'admin/caderneta' && metodo === 'DELETE') return deletarCaderneta(context);
     if (rota === 'admin/caderneta/cliente' && metodo === 'DELETE') return deletarClienteCaderneta(context);
+
+    // ==========================================
+    // COMANDAS (CONTAS ABERTAS)
+    // ==========================================
+    if (rota === 'admin/comandas' && metodo === 'GET') return listarComandas(context);
+    if (rota === 'admin/comandas' && metodo === 'POST') return criarComanda(context);
+    if (rota === 'admin/comandas/item' && metodo === 'POST') return adicionarItemComanda(context);
+    if (rota === 'admin/comandas/item' && metodo === 'DELETE') return removerItemComanda(context);
+    if (rota === 'admin/comandas/fechar' && metodo === 'POST') return fecharComanda(context);
+    if (rota === 'admin/comandas' && metodo === 'DELETE') return deletarComanda(context);
 
     return erro('Rota não encontrada: ' + rota, 404);
   } catch (e){
@@ -124,7 +134,113 @@ export async function onRequest(context){
 }
 
 /* ============================================================
- * CADERNETA (FIADO) - NOVAS FUNÇÕES
+ * COMANDAS (CONTAS ABERTAS)
+ * ============================================================ */
+async function listarComandas({ request, env }){
+  const user = await autenticar(request, env);
+  if (!user) return erro('Não autenticado', 401);
+  
+  const { results: comandas } = await env.DB.prepare("SELECT * FROM comandas WHERE status = 'aberta' ORDER BY criado_em ASC").all();
+  
+  for (let c of comandas) {
+    const { results: itens } = await env.DB.prepare('SELECT * FROM comanda_itens WHERE comanda_id = ?').bind(c.id).all();
+    c.itens = itens;
+    c.total = itens.reduce((acc, item) => acc + (item.preco * item.quantidade), 0);
+  }
+  
+  return json({ ok: true, comandas });
+}
+
+async function criarComanda({ request, env }){
+  const user = await autenticar(request, env);
+  if (!user) return erro('Não autenticado', 401);
+  
+  const { cliente_nome } = await request.json();
+  if (!cliente_nome) return erro('Nome do cliente é obrigatório');
+  
+  const result = await env.DB.prepare('INSERT INTO comandas (cliente_nome) VALUES (?)').bind(cliente_nome).run();
+  return json({ ok: true, id: result.meta.last_row_id });
+}
+
+async function adicionarItemComanda({ request, env }){
+  const user = await autenticar(request, env);
+  if (!user) return erro('Não autenticado', 401);
+  
+  const { comanda_id, codigo_barras, nome, preco } = await request.json();
+  if (!comanda_id || !nome || preco === undefined) return erro('Dados incompletos');
+  
+  const itemExistente = await env.DB.prepare('SELECT * FROM comanda_itens WHERE comanda_id = ? AND (codigo_barras = ? OR nome = ?)').bind(comanda_id, codigo_barras || '', nome).first();
+  
+  if (itemExistente) {
+    await env.DB.prepare('UPDATE comanda_itens SET quantidade = quantidade + 1 WHERE id = ?').bind(itemExistente.id).run();
+  } else {
+    await env.DB.prepare('INSERT INTO comanda_itens (comanda_id, codigo_barras, nome, preco, quantidade) VALUES (?, ?, ?, ?, 1)')
+      .bind(comanda_id, codigo_barras || null, nome, preco).run();
+  }
+  
+  return json({ ok: true });
+}
+
+async function removerItemComanda({ request, env }){
+  const user = await autenticar(request, env);
+  if (!user) return erro('Não autenticado', 401);
+  
+  const id = new URL(request.url).searchParams.get('id');
+  const item = await env.DB.prepare('SELECT * FROM comanda_itens WHERE id = ?').bind(id).first();
+  if (!item) return erro('Item não encontrado');
+  
+  if (item.quantidade > 1) {
+    await env.DB.prepare('UPDATE comanda_itens SET quantidade = quantidade - 1 WHERE id = ?').bind(id).run();
+  } else {
+    await env.DB.prepare('DELETE FROM comanda_itens WHERE id = ?').bind(id).run();
+  }
+  
+  return json({ ok: true });
+}
+
+async function fecharComanda({ request, env }){
+  const user = await autenticar(request, env);
+  if (!user) return erro('Não autenticado', 401);
+  
+  const { comanda_id, pago, metodo_pagamento, data } = await request.json();
+  if (!comanda_id) return erro('ID da comanda é obrigatório');
+  
+  const comanda = await env.DB.prepare('SELECT * FROM comandas WHERE id = ?').bind(comanda_id).first();
+  if (!comanda) return erro('Comanda não encontrada');
+  
+  const { results: itens } = await env.DB.prepare('SELECT * FROM comanda_itens WHERE comanda_id = ?').bind(comanda_id).all();
+  if (itens.length === 0) return erro('Comanda vazia');
+  
+  const total = itens.reduce((acc, item) => acc + (item.preco * item.quantidade), 0);
+  const dataStr = data || new Date().toISOString().split('T')[0];
+  
+  if (pago) {
+    // Jogar no Caixa (Financeiro)
+    await env.DB.prepare('INSERT INTO financeiro (data, valor, metodo_pagamento) VALUES (?, ?, ?)').bind(dataStr, total, metodo_pagamento || 'DIN.').run();
+  } else {
+    // Jogar na Caderneta (Devedores)
+    await env.DB.prepare('INSERT INTO caderneta (cliente_nome, valor, data) VALUES (?, ?, ?)').bind(comanda.cliente_nome, total, dataStr).run();
+  }
+  
+  // Marcar como fechada (ou deletar). Vou marcar como fechada pra ter histórico se precisar.
+  await env.DB.prepare("UPDATE comandas SET status = 'fechada' WHERE id = ?").bind(comanda_id).run();
+  
+  return json({ ok: true });
+}
+
+async function deletarComanda({ request, env }){
+  const user = await autenticar(request, env);
+  if (!user) return erro('Não autenticado', 401);
+  
+  const id = new URL(request.url).searchParams.get('id');
+  await env.DB.prepare('DELETE FROM comanda_itens WHERE comanda_id = ?').bind(id).run();
+  await env.DB.prepare('DELETE FROM comandas WHERE id = ?').bind(id).run();
+  
+  return json({ ok: true });
+}
+
+/* ============================================================
+ * CADERNETA (FIADO)
  * ============================================================ */
 async function listarCaderneta({ request, env }){
   const user = await autenticar(request, env);
@@ -177,7 +293,6 @@ async function deletarClienteCaderneta({ request, env }){
   await env.DB.prepare('DELETE FROM caderneta WHERE cliente_nome = ?').bind(nome).run();
   return json({ ok: true });
 }
-
 
 /* ============================================================
  * PDV E REGISTRO DE BARRAS
