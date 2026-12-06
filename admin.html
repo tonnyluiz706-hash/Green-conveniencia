@@ -543,15 +543,17 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
       <button class="close" data-close="modalConta">×</button>
     </div>
     <div class="modal-body">
-      <div style="display:flex; gap:10px; margin-bottom:20px; flex-wrap:wrap;">
+      <div style="display:flex; gap:10px; margin-bottom:20px; flex-wrap:wrap; align-items:center;">
         <input type="text" id="contaBipar" placeholder="Bipe o código do produto..." style="flex:1; padding:12px; border-radius:8px; background:var(--bg); border:1px solid var(--line-green); color:white; outline:none;">
-        <input type="text" id="contaItemManual" placeholder="Ou digite um item..." style="flex:1; padding:12px; border-radius:8px; background:var(--bg); border:1px solid var(--line); color:white; outline:none;">
-        <input type="text" id="contaPrecoManual" placeholder="R$ 0,00" class="mascara-moeda" style="width:100px; padding:12px; border-radius:8px; background:var(--bg); border:1px solid var(--line); color:white; outline:none;">
-        <button class="btn-primary" id="btnAddItemConta" style="width:auto; padding:0 20px;">+ Add</button>
+        <span style="color:var(--muted); font-size:12px;">Ou:</span>
+        <input type="text" id="contaItemManual" placeholder="Nome do item..." style="flex:1; padding:12px; border-radius:8px; background:var(--bg); border:1px solid var(--line); color:white; outline:none;">
+        <input type="text" id="contaPrecoManual" placeholder="R$ 0,00" class="mascara-moeda" style="width:90px; padding:12px; border-radius:8px; background:var(--bg); border:1px solid var(--line); color:white; outline:none;">
+        <input type="number" id="contaQtdManual" placeholder="Qtd" value="1" min="1" style="width:70px; padding:12px; border-radius:8px; background:var(--bg); border:1px solid var(--line); color:white; outline:none;">
+        <button class="btn-primary" id="btnAddItemConta" style="width:auto; padding:0 20px; height:44px;">+ Add</button>
       </div>
 
       <table class="fin-tabela" style="width:100%; border-collapse:collapse; margin-bottom:20px;">
-        <thead><tr><th>Produto</th><th>Qtd</th><th>Preço Un.</th><th>Total</th><th>Ação</th></tr></thead>
+        <thead><tr><th>Produto</th><th style="text-align:center;">Qtd</th><th>Preço Un.</th><th>Total</th><th>Ação</th></tr></thead>
         <tbody id="contaItensBody"></tbody>
       </table>
 
@@ -1241,14 +1243,28 @@ function abrirDetalheContas(dataStr) {
           </div>
           <div style="font-size:20px; font-weight:900; color:var(--green);">${formatarMoedaExibir(c.total)}</div>
         </div>
-        <button class="btn-primary" style="margin-top:15px; font-size:12px;">Gerenciar Conta</button>
+        <div style="display:flex; gap:10px; margin-top:15px;">
+          <button class="btn-primary" style="flex:1; font-size:12px; pointer-events:none;">Gerenciar</button>
+          <button class="btn-ghost btn-del-conta" data-id="${c.id}" style="flex:0 0 40px; padding:0; color:var(--red); border-color:rgba(230,57,70,.3); font-size:16px;">×</button>
+        </div>
       </div>
     </div>
   `).join('');
 }
 
-document.body.addEventListener('click', (e) => {
-  if (e.target.closest('.card-conta')) {
+document.body.addEventListener('click', async (e) => {
+  if (e.target.matches('.btn-del-conta')) {
+    e.stopPropagation(); // Evita abrir o modal
+    if (!confirm('Excluir esta conta inteira?')) return;
+    try {
+      await api('/api/admin/comandas?id=' + e.target.dataset.id, { method: 'DELETE' });
+      toast('Conta excluída!');
+      await carregarContas();
+      if (contaDataAtual) abrirDetalheContas(contaDataAtual);
+    } catch (err) { toast(err.message, true); }
+  }
+  
+  if (e.target.closest('.card-conta') && !e.target.matches('.btn-del-conta')) {
     abrirDetalhesConta(Number(e.target.closest('.card-conta').dataset.id));
   }
 });
@@ -1304,7 +1320,13 @@ function renderizarItensConta() {
     return `
       <tr>
         <td>${item.nome}</td>
-        <td>${item.quantidade}</td>
+        <td>
+          <div style="display:flex; align-items:center; justify-content:center; gap:5px;">
+            <button class="btn-sub-item btn-ghost" data-id="${item.id}" style="padding:2px 8px; border-color:var(--line); font-weight:bold;">-</button>
+            <span style="min-width:20px; text-align:center;">${item.quantidade}</span>
+            <button class="btn-add-item btn-ghost" data-id="${item.id}" style="padding:2px 8px; border-color:var(--line); font-weight:bold;">+</button>
+          </div>
+        </td>
         <td>${formatarMoedaExibir(item.preco)}</td>
         <td style="color:var(--green); font-weight:bold;">${formatarMoedaExibir(sub)}</td>
         <td style="text-align:right;"><button class="btn-remover-item" data-id="${item.id}" style="color:var(--red); font-size:18px;">×</button></td>
@@ -1323,7 +1345,7 @@ $('#contaBipar').addEventListener('keypress', async (e) => {
     try {
       const data = await api('/api/pdv/buscar?codigo=' + encodeURIComponent(codigo));
       const p = data.produto;
-      await api('/api/admin/comandas/item', { method: 'POST', body: JSON.stringify({ comanda_id: contaAtual.id, codigo_barras: p.codigo_barras, nome: p.nome, preco: p.preco }) });
+      await api('/api/admin/comandas/item', { method: 'POST', body: JSON.stringify({ comanda_id: contaAtual.id, codigo_barras: p.codigo_barras, nome: p.nome, preco: p.preco, quantidade: 1 }) });
       await carregarContas();
       contaAtual = contas.find(c => c.id === contaAtual.id);
       renderizarItensConta();
@@ -1335,11 +1357,13 @@ $('#contaBipar').addEventListener('keypress', async (e) => {
 $('#btnAddItemConta').addEventListener('click', async () => {
   const nome = $('#contaItemManual').value.trim();
   const preco = $('#contaPrecoManual').value;
+  const qtd = parseInt($('#contaQtdManual').value) || 1;
+  
   if (!nome || !contaAtual) return toast('Digite o nome do item.', true);
   
   try {
-    await api('/api/admin/comandas/item', { method: 'POST', body: JSON.stringify({ comanda_id: contaAtual.id, nome, preco }) });
-    $('#contaItemManual').value = ''; $('#contaPrecoManual').value = '';
+    await api('/api/admin/comandas/item', { method: 'POST', body: JSON.stringify({ comanda_id: contaAtual.id, nome, preco, quantidade: qtd }) });
+    $('#contaItemManual').value = ''; $('#contaPrecoManual').value = ''; $('#contaQtdManual').value = '1';
     await carregarContas();
     contaAtual = contas.find(c => c.id === contaAtual.id);
     renderizarItensConta();
@@ -1347,6 +1371,7 @@ $('#btnAddItemConta').addEventListener('click', async () => {
 });
 
 document.body.addEventListener('click', async (e) => {
+  // Botão X: Apaga o item de vez
   if (e.target.matches('.btn-remover-item')) {
     if (!contaAtual) return;
     try {
@@ -1355,6 +1380,24 @@ document.body.addEventListener('click', async (e) => {
       contaAtual = contas.find(c => c.id === contaAtual.id);
       renderizarItensConta();
     } catch (err) { toast(err.message, true); }
+  }
+
+  // Botão +: Adiciona 1
+  if (e.target.matches('.btn-add-item')) {
+    const item = contaAtual.itens.find(i => i.id == e.target.dataset.id);
+    if (item) {
+      await api('/api/admin/comandas/item', { method: 'POST', body: JSON.stringify({ comanda_id: contaAtual.id, nome: item.nome, preco: item.preco, quantidade: 1 }) });
+      await carregarContas(); contaAtual = contas.find(c => c.id === contaAtual.id); renderizarItensConta();
+    }
+  }
+
+  // Botão -: Subtrai 1
+  if (e.target.matches('.btn-sub-item')) {
+    const item = contaAtual.itens.find(i => i.id == e.target.dataset.id);
+    if (item) {
+      await api('/api/admin/comandas/item', { method: 'POST', body: JSON.stringify({ comanda_id: contaAtual.id, nome: item.nome, preco: item.preco, quantidade: -1 }) });
+      await carregarContas(); contaAtual = contas.find(c => c.id === contaAtual.id); renderizarItensConta();
+    }
   }
 });
 
