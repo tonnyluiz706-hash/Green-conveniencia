@@ -290,7 +290,6 @@ async function criarCaderneta({ request, env }){
     valorLimpo = parseFloat(valor.replace('R$', '').replace(/\./g, '').replace(',', '.').trim()) || 0;
   }
 
-  // Usando COLLATE NOCASE que é nativo do SQLite (Cloudflare D1) e não gera erro.
   const existing = await env.DB.prepare(
     'SELECT id, valor FROM caderneta WHERE cliente_nome = ? COLLATE NOCASE'
   ).bind(cliente_nome.trim()).first();
@@ -326,7 +325,6 @@ async function deletarClienteCaderneta({ request, env }){
   const nome = new URL(request.url).searchParams.get('nome');
   if (!nome) return erro('Nome do cliente obrigatório');
   
-  // Usando COLLATE NOCASE
   await env.DB.prepare('DELETE FROM caderneta WHERE cliente_nome = ? COLLATE NOCASE').bind(nome).run();
   return json({ ok: true });
 }
