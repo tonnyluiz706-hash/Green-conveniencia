@@ -278,6 +278,7 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
     <button data-tab="categorias">Categorias</button>
     <button data-tab="pedidos">Pedidos</button>
     <button data-tab="financeiro">Financeiro</button>
+    <button data-tab="caderneta">Caderneta (Fiado)</button>
     <button data-tab="config">Configurações</button>
   </div>
 
@@ -498,6 +499,40 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
       </div>
     </div>
 
+    <!-- ABA CADERNETA (FIADO) -->
+    <div class="tab-content" id="tab-caderneta">
+      <div class="toolbar">
+        <h2>Caderneta (Fiado) <small id="cadernetaContador">—</small></h2>
+        <button class="btn-new" onclick="abrirModalCaderneta()">+ Nova Anotação</button>
+      </div>
+      
+      <div style="display:flex; gap:10px; margin-bottom:24px; border-bottom:1px solid var(--line); padding-bottom:10px;">
+        <button class="btn-ghost active" id="btnViewClientes" onclick="mudarAbaCaderneta('clientes')" style="background:var(--green-soft); color:var(--green); border-color:var(--line-green);">Por Cliente</button>
+        <button class="btn-ghost" id="btnViewDias" onclick="mudarAbaCaderneta('dias')">Por Dia</button>
+      </div>
+
+      <!-- VISÃO POR CLIENTE -->
+      <div id="caderneta-view-clientes" class="grid-produtos">
+        <!-- Cards injetados via JS -->
+      </div>
+
+      <!-- VISÃO POR DIA -->
+      <div id="caderneta-view-dias" style="display:none;">
+        <div class="fin-dias" id="cadernetaListaDias"></div>
+        
+        <div class="fin-caixa" id="cadernetaDetalheDia" style="display:none; margin-top:20px;">
+          <div class="fin-caixa-header" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; border-bottom:1px solid var(--line); padding-bottom:16px;">
+            <h3 id="cadernetaTituloDia">Dívidas do Dia</h3>
+            <button class="btn-ghost" onclick="fecharDetalheDia()">Voltar para os dias</button>
+          </div>
+          <table class="fin-tabela" style="width:100%; border-collapse:collapse;">
+            <thead><tr><th>Cliente</th><th>Valor</th><th>Ação</th></tr></thead>
+            <tbody id="cadernetaTabelaDia"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
     <!-- ABA CONFIGURAÇÕES -->
     <div class="tab-content" id="tab-config">
       <div class="toolbar"><h2>Configurações</h2></div>
@@ -655,6 +690,38 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
   </div>
 </div>
 
+<!-- MODAL DE ANOTAÇÃO DA CADERNETA -->
+<div id="modalCaderneta" style="position:fixed; inset:0; background:rgba(0,0,0,.85); backdrop-filter:blur(6px); z-index:200; display:none; overflow-y:auto; padding:24px;">
+  <div class="modal-box" style="max-width:400px; margin:40px auto;">
+    <div class="modal-head">
+      <h3>Nova Anotação</h3>
+      <button class="close" onclick="document.getElementById('modalCaderneta').style.display='none'">×</button>
+    </div>
+    <form id="formCaderneta">
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="form-group full">
+            <label>Nome do Cliente *</label>
+            <input type="text" id="cadNome" required autocomplete="off" style="text-transform: capitalize;">
+          </div>
+          <div class="form-group full">
+            <label>Data *</label>
+            <input type="date" id="cadData" required style="color-scheme: dark;">
+          </div>
+          <div class="form-group full">
+            <label>Valor (Opcional)</label>
+            <input type="text" id="cadValor" placeholder="R$ 0,00" class="mascara-moeda" autocomplete="off">
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn-cancel" onclick="document.getElementById('modalCaderneta').style.display='none'">Cancelar</button>
+        <button type="submit" class="btn-primary">Anotar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <!-- MODAIS DE CAIXA -->
 <div id="modalConfirmCaixa" style="position:fixed; inset:0; background:rgba(0,0,0,.85); z-index:300; display:none; align-items:center; justify-content:center;">
   <div style="background:var(--surface); padding:30px; border-radius:16px; text-align:center; max-width:400px; border:1px solid var(--line-green); box-shadow:0 20px 50px rgba(0,0,0,.5);">
@@ -696,6 +763,11 @@ let fluxoTransacoes = [];
 let pdvDataAtual = '';
 let pdvCarrinho = [];
 let diasFechadosPdv = [];
+
+// Variáveis Caderneta
+let cadernetaDados = [];
+let visaoCaderneta = 'clientes';
+let dataDiaSelecionado = '';
 
 const $ = sel => document.querySelector(sel);
 
@@ -743,10 +815,8 @@ function formatarMoedaExibir(valor) {
   } else {
     let str = valor.toString().replace('R$', '').trim();
     if (str.includes(',')) {
-      // Se tem vírgula, é formato BR (ex: 3,50 ou 1.234,56)
       num = parseFloat(str.replace(/\./g, '').replace(',', '.'));
     } else {
-      // Se não tem vírgula, pode ser "3.50" (ponto decimal) ou "1234" (inteiro)
       num = parseFloat(str);
     }
   }
@@ -805,6 +875,7 @@ async function abrirDashboard(){
   carregarProdutos();
   carregarRegistrosBarras();
   carregarStatusLoja();
+  carregarCaderneta(); // Carrega a caderneta ao abrir o painel
   
   const hoje = new Date();
   const mesAtual = String(hoje.getMonth() + 1).padStart(2, '0');
@@ -840,6 +911,7 @@ document.querySelectorAll('.nav-tabs button').forEach(btn => {
     if (btn.dataset.tab === 'config') carregarStatusLoja();
     if (btn.dataset.tab === 'categorias') renderizarCategorias();
     if (btn.dataset.tab === 'financeiro') voltarMenuFin();
+    if (btn.dataset.tab === 'caderneta') carregarCaderneta();
   });
 });
 
@@ -859,6 +931,187 @@ function voltarParaConfig() {
   document.querySelectorAll('.nav-tabs button').forEach(b => b.classList.remove('active'));
   document.querySelector('.nav-tabs button[data-tab="config"]').classList.add('active');
 }
+
+/* ============================ CADERNETA (FIADO) ============================ */
+async function carregarCaderneta() {
+  try {
+    const data = await api('/api/admin/caderneta');
+    cadernetaDados = data.caderneta || [];
+    renderizarCaderneta();
+  } catch (err) { 
+    console.error(err); 
+    toast('Erro ao carregar caderneta', true); 
+  }
+}
+
+function mudarAbaCaderneta(visao) {
+  visaoCaderneta = visao;
+  document.getElementById('btnViewClientes').style.background = visao === 'clientes' ? 'var(--green-soft)' : 'transparent';
+  document.getElementById('btnViewClientes').style.color = visao === 'clientes' ? 'var(--green)' : 'var(--muted)';
+  document.getElementById('btnViewClientes').style.borderColor = visao === 'clientes' ? 'var(--line-green)' : 'var(--line)';
+
+  document.getElementById('btnViewDias').style.background = visao === 'dias' ? 'var(--green-soft)' : 'transparent';
+  document.getElementById('btnViewDias').style.color = visao === 'dias' ? 'var(--green)' : 'var(--muted)';
+  document.getElementById('btnViewDias').style.borderColor = visao === 'dias' ? 'var(--line-green)' : 'var(--line)';
+
+  document.getElementById('caderneta-view-clientes').style.display = visao === 'clientes' ? 'grid' : 'none';
+  document.getElementById('caderneta-view-dias').style.display = visao === 'dias' ? 'block' : 'none';
+  
+  renderizarCaderneta();
+}
+
+function renderizarCaderneta() {
+  if (visaoCaderneta === 'clientes') renderizarPorCliente();
+  else renderizarPorDia();
+}
+
+// FUNÇÃO QUE DEFINE AS CORES
+function getCorDevedor(valor) {
+  if (valor <= 55) return { cor: 'var(--green)', bg: 'var(--green-soft)', border: 'var(--line-green)' };
+  if (valor <= 110) return { cor: '#fca311', bg: 'rgba(252, 163, 17, 0.1)', border: 'rgba(252, 163, 17, 0.35)' };
+  return { cor: 'var(--red)', bg: 'var(--red-soft)', border: 'rgba(230, 57, 70, 0.35)' };
+}
+
+function renderizarPorCliente() {
+  const container = document.getElementById('caderneta-view-clientes');
+  document.getElementById('cadernetaContador').textContent = `${cadernetaDados.length} anotações`;
+  
+  if (cadernetaDados.length === 0) {
+    container.innerHTML = '<div style="grid-column: 1/-1; text-align:center; color:var(--muted); padding:40px;">Nenhuma dívida pendente.</div>';
+    return;
+  }
+
+  // Agrupar por cliente
+  const agrupado = {};
+  cadernetaDados.forEach(item => {
+    const nome = item.cliente_nome;
+    if (!agrupado[nome]) agrupado[nome] = { nome, total: 0, itens: [] };
+    agrupado[nome].total += (item.valor || 0);
+    agrupado[nome].itens.push(item);
+  });
+
+  container.innerHTML = Object.values(agrupado).map(c => {
+    const styleCor = getCorDevedor(c.total);
+    return `
+      <div style="background:var(--surface); border:1px solid ${styleCor.border}; border-radius:12px; padding:20px; display:flex; flex-direction:column; gap:12px;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+          <div>
+            <h3 style="font-size:18px; font-weight:800; color:var(--txt); text-transform:capitalize;">${c.nome}</h3>
+            <p style="font-size:12px; color:var(--muted); margin-top:4px;">${c.itens.length} anotação(ões)</p>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:22px; font-weight:900; color:${styleCor.cor};">${formatarMoedaExibir(c.total)}</div>
+          </div>
+        </div>
+        <button onclick="quitarTudoCliente('${c.nome}')" style="width:100%; padding:10px; background:${styleCor.bg}; color:${styleCor.cor}; border:1px solid ${styleCor.border}; border-radius:8px; font-weight:700; transition:all .2s;">
+          OK (Quitar Tudo)
+        </button>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderizarPorDia() {
+  const listaDias = document.getElementById('cadernetaListaDias');
+  
+  if (cadernetaDados.length === 0) {
+    listaDias.innerHTML = '<div style="grid-column: 1/-1; text-align:center; color:var(--muted); padding:20px;">Nenhum dia com movimento.</div>';
+    return;
+  }
+
+  // Pega todos os dias únicos que possuem dívidas
+  const diasComDivida = [...new Set(cadernetaDados.map(d => d.data))].sort((a,b) => b.localeCompare(a));
+  
+  listaDias.innerHTML = diasComDivida.map(dataStr => {
+    const dividasDoDia = cadernetaDados.filter(d => d.data === dataStr);
+    const totalDia = dividasDoDia.reduce((acc, d) => acc + (d.valor || 0), 0);
+    const partes = dataStr.split('-'); // YYYY-MM-DD
+    return `
+      <div class="fin-dia-card" onclick="abrirDiaCaderneta('${dataStr}')">
+        <h4>${partes[2]}/${partes[1]}</h4>
+        <p>${formatarMoedaExibir(totalDia)}</p>
+        <span style="font-size:10px; color:var(--muted); display:block; margin-top:4px;">${dividasDoDia.length} clientes</span>
+      </div>
+    `;
+  }).join('');
+}
+
+window.abrirDiaCaderneta = function(dataStr) {
+  dataDiaSelecionado = dataStr;
+  document.getElementById('cadernetaListaDias').style.display = 'none';
+  document.getElementById('cadernetaDetalheDia').style.display = 'block';
+  
+  const partes = dataStr.split('-');
+  document.getElementById('cadernetaTituloDia').textContent = `Dívidas do Dia: ${partes[2]}/${partes[1]}/${partes[0]}`;
+  
+  const dividasDoDia = cadernetaDados.filter(d => d.data === dataStr);
+  
+  document.getElementById('cadernetaTabelaDia').innerHTML = dividasDoDia.map(d => `
+    <tr>
+      <td><b>${d.cliente_nome}</b></td>
+      <td style="color:var(--green); font-weight:bold;">${formatarMoedaExibir(d.valor)}</td>
+      <td style="text-align:right;">
+        <button onclick="quitarDiaIndividual(${d.id})" class="btn-edit" style="padding:6px 12px;">OK (Quitar)</button>
+      </td>
+    </tr>
+  `).join('');
+};
+
+window.fecharDetalheDia = function() {
+  document.getElementById('cadernetaListaDias').style.display = 'grid';
+  document.getElementById('cadernetaDetalheDia').style.display = 'none';
+};
+
+window.quitarDiaIndividual = async function(id) {
+  if (!confirm('Marcar como pago? A dívida deste dia sairá da lista.')) return;
+  try {
+    await api('/api/admin/caderneta?id=' + id, { method: 'DELETE' });
+    toast('Dívida quitada!');
+    await carregarCaderneta();
+    abrirDiaCaderneta(dataDiaSelecionado); // Recarrega o dia
+  } catch (err) { toast(err.message, true); }
+};
+
+window.quitarTudoCliente = async function(nome) {
+  if (!confirm(`Quitar TODAS as dívidas de ${nome}?`)) return;
+  try {
+    await api('/api/admin/caderneta/cliente?nome=' + encodeURIComponent(nome), { method: 'DELETE' });
+    toast('Cliente quitado!');
+    await carregarCaderneta();
+  } catch (err) { toast(err.message, true); }
+};
+
+window.abrirModalCaderneta = function() {
+  document.getElementById('cadNome').value = '';
+  document.getElementById('cadValor').value = '';
+  const hoje = new Date().toISOString().split('T')[0];
+  document.getElementById('cadData').value = hoje;
+  document.getElementById('modalCaderneta').style.display = 'block';
+  setTimeout(() => document.getElementById('cadNome').focus(), 100);
+};
+
+document.getElementById('formCaderneta').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = e.target.querySelector('button[type="submit"]');
+  btn.disabled = true; btn.textContent = 'Salvando...';
+  
+  const payload = {
+    cliente_nome: document.getElementById('cadNome').value.trim(),
+    data: document.getElementById('cadData').value,
+    valor: document.getElementById('cadValor').value
+  };
+
+  try {
+    await api('/api/admin/caderneta', { method: 'POST', body: JSON.stringify(payload) });
+    toast('Anotação salva!');
+    document.getElementById('modalCaderneta').style.display = 'none';
+    await carregarCaderneta();
+  } catch (err) {
+    toast(err.message, true);
+  } finally {
+    btn.disabled = false; btn.textContent = 'Anotar';
+  }
+});
 
 /* ============================ REGISTRO DE BARRAS ============================ */
 async function carregarRegistrosBarras() {
