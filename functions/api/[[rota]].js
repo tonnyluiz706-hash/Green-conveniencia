@@ -176,7 +176,7 @@ async function adicionarItemComanda({ request, env }){
   const user = await autenticar(request, env);
   if (!user) return erro('Não autenticado', 401);
   
-  const { comanda_id, nome, preco } = await request.json();
+  const { comanda_id, nome, preco, quantidade } = await request.json();
   if (!comanda_id || !nome || preco === undefined) return erro('Dados incompletos');
   
   let precoLimpo = 0;
@@ -185,13 +185,20 @@ async function adicionarItemComanda({ request, env }){
     precoLimpo = parseFloat(str) || 0;
   }
 
+  const qtdDelta = parseInt(quantidade) || 1;
+
   const itemExistente = await env.DB.prepare('SELECT * FROM comanda_itens WHERE comanda_id = ? AND descricao = ?').bind(comanda_id, nome).first();
   
   if (itemExistente) {
-    await env.DB.prepare('UPDATE comanda_itens SET quantidade = quantidade + 1 WHERE id = ?').bind(itemExistente.id).run();
-  } else {
-    await env.DB.prepare('INSERT INTO comanda_itens (comanda_id, descricao, valor_unitario, quantidade) VALUES (?, ?, ?, 1)')
-      .bind(comanda_id, nome, precoLimpo).run();
+    const novaQtd = itemExistente.quantidade + qtdDelta;
+    if (novaQtd <= 0) {
+      await env.DB.prepare('DELETE FROM comanda_itens WHERE id = ?').bind(itemExistente.id).run();
+    } else {
+      await env.DB.prepare('UPDATE comanda_itens SET quantidade = ? WHERE id = ?').bind(novaQtd, itemExistente.id).run();
+    }
+  } else if (qtdDelta > 0) {
+    await env.DB.prepare('INSERT INTO comanda_itens (comanda_id, descricao, valor_unitario, quantidade) VALUES (?, ?, ?, ?)')
+      .bind(comanda_id, nome, precoLimpo, qtdDelta).run();
   }
   
   return json({ ok: true });
@@ -202,14 +209,7 @@ async function removerItemComanda({ request, env }){
   if (!user) return erro('Não autenticado', 401);
   
   const id = new URL(request.url).searchParams.get('id');
-  const item = await env.DB.prepare('SELECT * FROM comanda_itens WHERE id = ?').bind(id).first();
-  if (!item) return erro('Item não encontrado');
-  
-  if (item.quantidade > 1) {
-    await env.DB.prepare('UPDATE comanda_itens SET quantidade = quantidade - 1 WHERE id = ?').bind(id).run();
-  } else {
-    await env.DB.prepare('DELETE FROM comanda_itens WHERE id = ?').bind(id).run();
-  }
+  await env.DB.prepare('DELETE FROM comanda_itens WHERE id = ?').bind(id).run();
   
   return json({ ok: true });
 }
