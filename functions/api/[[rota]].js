@@ -140,9 +140,9 @@ async function listarComandas({ request, env }){
   const user = await autenticar(request, env);
   if (!user) return erro('Não autenticado', 401);
   
-  // AQUI ESTÁ A MÁGICA: Retorna a data formatada para agrupar no front-end
+  // Seleciona todos os campos. Vamos processar a data no front-end.
   const { results: comandas } = await env.DB.prepare(
-    "SELECT *, DATE(criado_em) as data FROM comandas WHERE status = 'aberta' ORDER BY criado_em ASC"
+    "SELECT * FROM comandas WHERE status = 'aberta' ORDER BY criado_em ASC"
   ).all();
   
   for (let c of comandas) {
@@ -224,10 +224,8 @@ async function fecharComanda({ request, env }){
   const dataStr = data || new Date().toISOString().split('T')[0];
   
   if (pago) {
-    // Jogar no Caixa (Financeiro)
     await env.DB.prepare('INSERT INTO financeiro (data, valor, metodo_pagamento) VALUES (?, ?, ?)').bind(dataStr, total, metodo_pagamento || 'DIN.').run();
   } else {
-    // Jogar na Caderneta (Devedores) com LÓGICA DE SOMA
     const existing = await env.DB.prepare(
       'SELECT id, valor FROM caderneta WHERE LOWER(cliente_nome) = LOWER(?)'
     ).bind(comanda.cliente_nome).first();
@@ -242,7 +240,6 @@ async function fecharComanda({ request, env }){
     }
   }
   
-  // Marcar como fechada
   await env.DB.prepare("UPDATE comandas SET status = 'fechada' WHERE id = ?").bind(comanda_id).run();
   
   return json({ ok: true });
@@ -285,18 +282,15 @@ async function criarCaderneta({ request, env }){
     valorLimpo = parseFloat(valor.replace('R$', '').replace(/\./g, '').replace(',', '.').trim()) || 0;
   }
 
-  // Verifica se o cliente já tem dívida (ignorando maiúsculas/minúsculas)
   const existing = await env.DB.prepare(
     'SELECT id, valor FROM caderneta WHERE LOWER(cliente_nome) = LOWER(?)'
   ).bind(cliente_nome.trim()).first();
 
   if (existing) {
-    // Se já existe, SOMA o valor novo com o que ele já devia
     const novoValor = (existing.valor || 0) + valorLimpo;
     await env.DB.prepare('UPDATE caderneta SET valor = ?, data = ? WHERE id = ?')
       .bind(novoValor, data, existing.id).run();
   } else {
-    // Se não existe, cria um novo
     await env.DB.prepare(
       'INSERT INTO caderneta (cliente_nome, valor, data) VALUES (?, ?, ?)'
     ).bind(cliente_nome.trim(), valorLimpo, data).run();
@@ -546,13 +540,18 @@ async function setup({ request, env }){
 async function login({ request, env }){
   const { email, senha } = await request.json();
   if (!email || !senha) return erro('Email e senha obrigatórios');
+  
   const user = await env.DB.prepare('SELECT * FROM usuarios WHERE email = ?').bind(email).first();
   if (!user) return erro('Email ou senha inválidos', 401);
+  
   const tentativa = await hashSenha(senha, user.salt);
   if (tentativa !== user.senha_hash) return erro('Email ou senha inválidos', 401);
+  
   const token = gerarToken();
   const expira_em = new Date(Date.now() + SESSAO_DURACAO_HORAS * 3600 * 1000).toISOString().slice(0, 19).replace('T', ' ');
+  
   await env.DB.prepare('INSERT INTO sessoes (token, usuario_id, expira_em) VALUES (?, ?, ?)').bind(token, user.id, expira_em).run();
+  
   return json({ ok: true, token, email: user.email });
 }
 
