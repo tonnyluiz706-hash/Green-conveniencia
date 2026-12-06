@@ -100,7 +100,7 @@ export async function onRequest(context){
     if (rota === 'admin/financeiro' && metodo === 'GET') return listarFinanceiro(context);
     if (rota === 'admin/financeiro' && metodo === 'POST') return criarTransacao(context);
     if (rota === 'admin/financeiro' && metodo === 'DELETE') return deletarTransacao(context);
-    if (rota === 'admin/financeiro/dia' && metodo === 'DELETE') return deletarTransacoesDia(context); // NOVA ROTA
+    if (rota === 'admin/financeiro/dia' && metodo === 'DELETE') return deletarTransacoesDia(context);
     
     if (rota === 'admin/fluxo' && metodo === 'GET') return listarFluxo(context);
     if (rota === 'admin/fluxo' && metodo === 'POST') return criarFluxo(context);
@@ -108,12 +108,76 @@ export async function onRequest(context){
     if (rota === 'admin/financeiro/fechar' && metodo === 'POST') return fecharCaixa(context);
     if (rota === 'admin/financeiro/status' && metodo === 'GET') return statusCaixa(context);
 
+    // ==========================================
+    // CADERNETA (FIADO) - NOVAS ROTAS
+    // ==========================================
+    if (rota === 'admin/caderneta' && metodo === 'GET') return listarCaderneta(context);
+    if (rota === 'admin/caderneta' && metodo === 'POST') return criarCaderneta(context);
+    if (rota === 'admin/caderneta' && metodo === 'DELETE') return deletarCaderneta(context);
+    if (rota === 'admin/caderneta/cliente' && metodo === 'DELETE') return deletarClienteCaderneta(context);
+
     return erro('Rota não encontrada: ' + rota, 404);
   } catch (e){
     console.error('[api] erro:', e);
     return erro('Erro interno: ' + e.message, 500);
   }
 }
+
+/* ============================================================
+ * CADERNETA (FIADO) - NOVAS FUNÇÕES
+ * ============================================================ */
+async function listarCaderneta({ request, env }){
+  const user = await autenticar(request, env);
+  if (!user) return erro('Não autenticado', 401);
+  
+  const { results } = await env.DB.prepare(
+    'SELECT * FROM caderneta ORDER BY data DESC, cliente_nome ASC'
+  ).all();
+  
+  return json({ ok: true, caderneta: results });
+}
+
+async function criarCaderneta({ request, env }){
+  const user = await autenticar(request, env);
+  if (!user) return erro('Não autenticado', 401);
+  
+  const { cliente_nome, valor, data } = await request.json();
+  if (!cliente_nome || !data) return erro('Nome do cliente e data são obrigatórios');
+
+  let valorLimpo = 0;
+  if (valor) {
+    valorLimpo = parseFloat(valor.replace('R$', '').replace(/\./g, '').replace(',', '.').trim()) || 0;
+  }
+
+  await env.DB.prepare(
+    'INSERT INTO caderneta (cliente_nome, valor, data) VALUES (?, ?, ?)'
+  ).bind(cliente_nome.trim(), valorLimpo, data).run();
+  
+  return json({ ok: true });
+}
+
+async function deletarCaderneta({ request, env }){
+  const user = await autenticar(request, env);
+  if (!user) return erro('Não autenticado', 401);
+  
+  const id = new URL(request.url).searchParams.get('id');
+  if (!id) return erro('ID obrigatório');
+  
+  await env.DB.prepare('DELETE FROM caderneta WHERE id = ?').bind(id).run();
+  return json({ ok: true });
+}
+
+async function deletarClienteCaderneta({ request, env }){
+  const user = await autenticar(request, env);
+  if (!user) return erro('Não autenticado', 401);
+  
+  const nome = new URL(request.url).searchParams.get('nome');
+  if (!nome) return erro('Nome do cliente obrigatório');
+  
+  await env.DB.prepare('DELETE FROM caderneta WHERE cliente_nome = ?').bind(nome).run();
+  return json({ ok: true });
+}
+
 
 /* ============================================================
  * PDV E REGISTRO DE BARRAS
@@ -256,7 +320,6 @@ async function deletarTransacao({ request, env }){
   return json({ ok: true });
 }
 
-// NOVA FUNÇÃO: Apaga todos os lançamentos de um dia específico
 async function deletarTransacoesDia({ request, env }){
   const user = await autenticar(request, env);
   if (!user) return erro('Não autenticado', 401);
