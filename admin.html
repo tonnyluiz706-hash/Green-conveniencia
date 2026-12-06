@@ -294,7 +294,6 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
             <button type="submit" class="btn-primary">Lançar</button>
           </form>
 
-          <!-- LAYOUT ANTIGO DO CAIXA -->
           <div style="display:grid; grid-template-columns:2fr 1fr; gap:24px;">
             <div>
               <table class="fin-tabela" style="width:100%; border-collapse:collapse;">
@@ -523,13 +522,13 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
 <!-- MODAL DE NOVA CONTA -->
 <div class="modal-overlay" id="modalNovaConta">
   <div class="modal-box" style="max-width:400px;">
-    <div class="modal-head"><h3>Abrir Conta</h3><button class="close" onclick="document.getElementById('modalNovaConta').style.display='none'">×</button></div>
+    <div class="modal-head"><h3>Abrir Conta</h3><button class="close" onclick="document.getElementById('modalNovaConta').classList.remove('show')">×</button></div>
     <form id="formNovaConta" onsubmit="event.preventDefault();">
       <div class="modal-body">
         <div class="form-group full"><label>Nome do Cliente *</label><input type="text" id="novaContaNome" required placeholder="Ex: João" autocomplete="off"></div>
       </div>
       <div class="modal-foot">
-        <button type="button" class="btn-ghost" onclick="document.getElementById('modalNovaConta').style.display='none'">Cancelar</button>
+        <button type="button" class="btn-ghost" onclick="document.getElementById('modalNovaConta').classList.remove('show')">Cancelar</button>
         <button type="submit" class="btn-primary">Abrir Conta</button>
       </div>
     </form>
@@ -541,7 +540,7 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
   <div class="modal-box" style="max-width:750px;">
     <div class="modal-head">
       <h3 id="contaTitulo">Conta: Cliente</h3>
-      <button class="close" onclick="document.getElementById('modalConta').style.display='none'">×</button>
+      <button class="close" onclick="document.getElementById('modalConta').classList.remove('show')">×</button>
     </div>
     <div class="modal-body">
       <div style="display:flex; gap:10px; margin-bottom:20px; flex-wrap:wrap;">
@@ -579,7 +578,7 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
 <!-- MODAL DE CADERNETA DIRETA -->
 <div class="modal-overlay" id="modalCaderneta">
   <div class="modal-box" style="max-width:400px;">
-    <div class="modal-head"><h3>Nova Anotação (Fiado)</h3><button class="close" onclick="document.getElementById('modalCaderneta').style.display='none'">×</button></div>
+    <div class="modal-head"><h3>Nova Anotação (Fiado)</h3><button class="close" onclick="document.getElementById('modalCaderneta').classList.remove('show')">×</button></div>
     <form id="formCaderneta" onsubmit="event.preventDefault();">
       <div class="modal-body">
         <div class="form-grid">
@@ -589,7 +588,7 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
         </div>
       </div>
       <div class="modal-foot">
-        <button type="button" class="btn-ghost" onclick="document.getElementById('modalCaderneta').style.display='none'">Cancelar</button>
+        <button type="button" class="btn-ghost" onclick="document.getElementById('modalCaderneta').classList.remove('show')">Cancelar</button>
         <button type="submit" class="btn-primary">Anotar</button>
       </div>
     </form>
@@ -1168,9 +1167,9 @@ function renderizarContasDias() {
     const partes = dataStr.split('-');
     const qtd = agrupado[dataStr].length;
     
-    // USANDO JSON.STRINGIFY AQUI
+    // CORREÇÃO CRÍTICA AQUI: Usando data-attribute para não quebrar as aspas
     return `
-      <div class="fin-dia-card" onclick="abrirDetalheContas(${JSON.stringify(dataStr)})">
+      <div class="fin-dia-card" data-data="${dataStr}" onclick="abrirDetalheContas(this.dataset.data)">
         <h4>${partes[2]}/${partes[1]}/${partes[0]}</h4>
         <p>${qtd} conta(s)</p>
       </div>
@@ -1217,7 +1216,7 @@ window.fecharDetalheContas = function() {
 
 window.abrirModalNovaConta = function() {
   $('#novaContaNome').value = '';
-  $('#modalNovaConta').style.display = 'block';
+  $('#modalNovaConta').classList.add('show');
   setTimeout(() => $('#novaContaNome').focus(), 100);
 };
 
@@ -1227,7 +1226,7 @@ $('#formNovaConta').addEventListener('submit', async (e) => {
   try {
     await api('/api/admin/comandas', { method: 'POST', body: JSON.stringify({ cliente_nome: $('#novaContaNome').value }) });
     toast('Conta aberta!');
-    $('#modalNovaConta').style.display = 'none';
+    $('#modalNovaConta').classList.remove('show');
     await carregarContas();
     
     if (contaDataAtual) abrirDetalheContas(contaDataAtual);
@@ -1241,7 +1240,7 @@ window.abrirDetalhesConta = function(id) {
 
   $('#contaTitulo').textContent = `Conta: ${contaAtual.cliente_nome}`;
   renderizarItensConta();
-  $('#modalConta').style.display = 'block';
+  $('#modalConta').classList.add('show');
   setTimeout(() => $('#contaBipar').focus(), 100);
 };
 
@@ -1332,7 +1331,7 @@ window.fecharConta = async function(pago) {
     });
     
     toast(pago ? 'Conta paga e enviada ao caixa!' : 'Conta enviada para a caderneta!');
-    $('#modalConta').style.display = 'none';
+    $('#modalConta').classList.remove('show');
     await carregarContas();
     if (contaDataAtual) abrirDetalheContas(contaDataAtual);
     if (!pago) await carregarCaderneta();
@@ -1354,10 +1353,11 @@ function renderizarCaderneta() {
   if (cadernetaDados.length === 0) { container.innerHTML = '<div style="grid-column: 1/-1; text-align:center; color:var(--muted); padding:40px;">Nenhuma dívida pendente.</div>'; return; }
   const agrupado = {};
   cadernetaDados.forEach(item => { const nome = item.cliente_nome; if (!agrupado[nome]) agrupado[nome] = { nome, total: 0 }; agrupado[nome].total += (item.valor || 0); });
+  
   container.innerHTML = Object.values(agrupado).map(c => {
     const styleCor = getCorDevedor(c.total);
     
-    // USANDO JSON.STRINGIFY AQUI TAMBÉM
+    // CORREÇÃO CRÍTICA AQUI: Usando data-attribute para não quebrar as aspas
     return `
       <div style="background:var(--surface); border:1px solid ${styleCor.border}; border-radius:12px; padding:20px; display:flex; flex-direction:column; gap:12px;">
         <div style="display:flex; justify-content:space-between; align-items:flex-start;">
@@ -1366,7 +1366,7 @@ function renderizarCaderneta() {
           </div>
           <div style="font-size:22px; font-weight:900; color:${styleCor.cor};">${formatarMoedaExibir(c.total)}</div>
         </div>
-        <button onclick="quitarTudoCliente(${JSON.stringify(c.nome)})" style="width:100%; padding:10px; background:${styleCor.bg}; color:${styleCor.cor}; border:1px solid ${styleCor.border}; border-radius:8px; font-weight:700;">OK (Quitar Tudo)</button>
+        <button data-nome="${c.nome}" onclick="quitarTudoCliente(this.dataset.nome)" style="width:100%; padding:10px; background:${styleCor.bg}; color:${styleCor.cor}; border:1px solid ${styleCor.border}; border-radius:8px; font-weight:700;">OK (Quitar Tudo)</button>
       </div>
     `;
   }).join('');
@@ -1375,10 +1375,10 @@ window.quitarTudoCliente = async function(nome) {
   if (!confirm(`Quitar TODAS as dívidas de ${nome}?`)) return;
   try { await api('/api/admin/caderneta/cliente?nome=' + encodeURIComponent(nome), { method: 'DELETE' }); toast('Cliente quitado!'); await carregarCaderneta(); } catch (err) { toast(err.message, true); }
 };
-window.abrirModalCaderneta = function() { $('#cadNome').value = ''; $('#cadValor').value = ''; $('#cadData').value = new Date().toISOString().split('T')[0]; $('#modalCaderneta').style.display = 'block'; };
+window.abrirModalCaderneta = function() { $('#cadNome').value = ''; $('#cadValor').value = ''; $('#cadData').value = new Date().toISOString().split('T')[0]; $('#modalCaderneta').classList.add('show'); };
 $('#formCaderneta').addEventListener('submit', async (e) => {
   e.preventDefault(); const btn = e.target.querySelector('button'); btn.disabled = true;
-  try { await api('/api/admin/caderneta', { method: 'POST', body: JSON.stringify({ cliente_nome: $('#cadNome').value, data: $('#cadData').value, valor: $('#cadValor').value }) }); toast('Anotação salva!'); $('#modalCaderneta').style.display = 'none'; await carregarCaderneta(); } catch (err) { toast(err.message, true); } finally { btn.disabled = false; }
+  try { await api('/api/admin/caderneta', { method: 'POST', body: JSON.stringify({ cliente_nome: $('#cadNome').value, data: $('#cadData').value, valor: $('#cadValor').value }) }); toast('Anotação salva!'); $('#modalCaderneta').classList.remove('show'); await carregarCaderneta(); } catch (err) { toast(err.message, true); } finally { btn.disabled = false; }
 });
 
 /* ============================ CONFIGS E STATUS ============================ */
