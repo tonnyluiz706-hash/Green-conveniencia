@@ -1233,23 +1233,28 @@ function abrirDetalheContas(dataStr) {
     return;
   }
 
-  lista.innerHTML = contasDoDia.map(c => `
-    <div class="card-prod card-conta" style="cursor:pointer; border-color:var(--line-green);" data-id="${c.id}">
-      <div class="info" style="padding:20px;">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <div>
-            <h3 style="font-size:18px; color:var(--txt); text-transform:capitalize;">${c.cliente_nome}</h3>
-            <p style="font-size:12px; color:var(--muted); margin-top:4px;">${c.itens.length} itens</p>
+  lista.innerHTML = contasDoDia.map(c => {
+    // SOMA A QUANTIDADE TOTAL DE ITENS (ex: 2 Budweisers = 2 itens)
+    const totalItens = c.itens.reduce((acc, item) => acc + item.quantidade, 0);
+    
+    return `
+      <div class="card-prod card-conta" style="cursor:pointer; border-color:var(--line-green);" data-id="${c.id}">
+        <div class="info" style="padding:20px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div>
+              <h3 style="font-size:18px; color:var(--txt); text-transform:capitalize;">${c.cliente_nome}</h3>
+              <p style="font-size:12px; color:var(--muted); margin-top:4px;">${totalItens} itens</p>
+            </div>
+            <div style="font-size:20px; font-weight:900; color:var(--green);">${formatarMoedaExibir(c.total)}</div>
           </div>
-          <div style="font-size:20px; font-weight:900; color:var(--green);">${formatarMoedaExibir(c.total)}</div>
-        </div>
-        <div style="display:flex; gap:10px; margin-top:15px;">
-          <button class="btn-primary" style="flex:1; font-size:12px; pointer-events:none;">Gerenciar</button>
-          <button class="btn-ghost btn-del-conta" data-id="${c.id}" style="flex:0 0 40px; padding:0; color:var(--red); border-color:rgba(230,57,70,.3); font-size:16px;">×</button>
+          <div style="display:flex; gap:10px; margin-top:15px;">
+            <button class="btn-primary" style="flex:1; font-size:12px; pointer-events:none;">Gerenciar</button>
+            <button class="btn-ghost btn-del-conta" data-id="${c.id}" style="flex:0 0 40px; padding:0; color:var(--red); border-color:rgba(230,57,70,.3); font-size:16px;">×</button>
+          </div>
         </div>
       </div>
-    </div>
-  `).join('');
+    `;
+  }).join('');
 }
 
 document.body.addEventListener('click', async (e) => {
@@ -1346,9 +1351,11 @@ $('#contaBipar').addEventListener('keypress', async (e) => {
       const data = await api('/api/pdv/buscar?codigo=' + encodeURIComponent(codigo));
       const p = data.produto;
       await api('/api/admin/comandas/item', { method: 'POST', body: JSON.stringify({ comanda_id: contaAtual.id, codigo_barras: p.codigo_barras, nome: p.nome, preco: p.preco, quantidade: 1 }) });
+      
       await carregarContas();
       contaAtual = contas.find(c => c.id === contaAtual.id);
       renderizarItensConta();
+      if (contaDataAtual) abrirDetalheContas(contaDataAtual); // Atualiza a lista de trás
     } catch (err) { toast(err.message, true); } 
     finally { e.target.value = ''; e.target.disabled = false; e.target.focus(); }
   }
@@ -1364,9 +1371,11 @@ $('#btnAddItemConta').addEventListener('click', async () => {
   try {
     await api('/api/admin/comandas/item', { method: 'POST', body: JSON.stringify({ comanda_id: contaAtual.id, nome, preco, quantidade: qtd }) });
     $('#contaItemManual').value = ''; $('#contaPrecoManual').value = ''; $('#contaQtdManual').value = '1';
+    
     await carregarContas();
     contaAtual = contas.find(c => c.id === contaAtual.id);
     renderizarItensConta();
+    if (contaDataAtual) abrirDetalheContas(contaDataAtual); // Atualiza a lista de trás
   } catch (err) { toast(err.message, true); }
 });
 
@@ -1379,6 +1388,7 @@ document.body.addEventListener('click', async (e) => {
       await carregarContas();
       contaAtual = contas.find(c => c.id === contaAtual.id);
       renderizarItensConta();
+      if (contaDataAtual) abrirDetalheContas(contaDataAtual); // Atualiza a lista de trás
     } catch (err) { toast(err.message, true); }
   }
 
@@ -1388,6 +1398,7 @@ document.body.addEventListener('click', async (e) => {
     if (item) {
       await api('/api/admin/comandas/item', { method: 'POST', body: JSON.stringify({ comanda_id: contaAtual.id, nome: item.nome, preco: item.preco, quantidade: 1 }) });
       await carregarContas(); contaAtual = contas.find(c => c.id === contaAtual.id); renderizarItensConta();
+      if (contaDataAtual) abrirDetalheContas(contaDataAtual); // Atualiza a lista de trás
     }
   }
 
@@ -1397,6 +1408,7 @@ document.body.addEventListener('click', async (e) => {
     if (item) {
       await api('/api/admin/comandas/item', { method: 'POST', body: JSON.stringify({ comanda_id: contaAtual.id, nome: item.nome, preco: item.preco, quantidade: -1 }) });
       await carregarContas(); contaAtual = contas.find(c => c.id === contaAtual.id); renderizarItensConta();
+      if (contaDataAtual) abrirDetalheContas(contaDataAtual); // Atualiza a lista de trás
     }
   }
 });
