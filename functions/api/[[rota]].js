@@ -117,7 +117,7 @@ export async function onRequest(context){
     if (rota === 'admin/caderneta/cliente' && metodo === 'DELETE') return deletarClienteCaderneta(context);
 
     // ==========================================
-    // COMANDAS (CONTAS ABERTAS)
+    // CONTAS (CONSUMO NO LOCAL - Antigas Comandas)
     // ==========================================
     if (rota === 'admin/comandas' && metodo === 'GET') return listarComandas(context);
     if (rota === 'admin/comandas' && metodo === 'POST') return criarComanda(context);
@@ -134,13 +134,16 @@ export async function onRequest(context){
 }
 
 /* ============================================================
- * COMANDAS (CONTAS ABERTAS)
+ * CONTAS (CONSUMO NO LOCAL)
  * ============================================================ */
 async function listarComandas({ request, env }){
   const user = await autenticar(request, env);
   if (!user) return erro('Não autenticado', 401);
   
-  const { results: comandas } = await env.DB.prepare("SELECT * FROM comandas WHERE status = 'aberta' ORDER BY criado_em ASC").all();
+  // AQUI ESTÁ A MÁGICA: Retorna a data formatada para agrupar no front-end
+  const { results: comandas } = await env.DB.prepare(
+    "SELECT *, DATE(criado_em) as data FROM comandas WHERE status = 'aberta' ORDER BY criado_em ASC"
+  ).all();
   
   for (let c of comandas) {
     const { results: itens } = await env.DB.prepare('SELECT * FROM comanda_itens WHERE comanda_id = ?').bind(c.id).all();
@@ -209,13 +212,13 @@ async function fecharComanda({ request, env }){
   if (!user) return erro('Não autenticado', 401);
   
   const { comanda_id, pago, metodo_pagamento, data } = await request.json();
-  if (!comanda_id) return erro('ID da comanda é obrigatório');
+  if (!comanda_id) return erro('ID da conta é obrigatório');
   
   const comanda = await env.DB.prepare('SELECT * FROM comandas WHERE id = ?').bind(comanda_id).first();
-  if (!comanda) return erro('Comanda não encontrada');
+  if (!comanda) return erro('Conta não encontrada');
   
   const { results: itens } = await env.DB.prepare('SELECT * FROM comanda_itens WHERE comanda_id = ?').bind(comanda_id).all();
-  if (itens.length === 0) return erro('Comanda vazia');
+  if (itens.length === 0) return erro('Conta vazia');
   
   const total = itens.reduce((acc, item) => acc + (item.preco * item.quantidade), 0);
   const dataStr = data || new Date().toISOString().split('T')[0];
