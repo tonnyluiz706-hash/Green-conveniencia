@@ -192,11 +192,12 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
     <div class="brand"><div class="brand-mark">GREEN<br>ADMIN</div></div>
     <h1>Painel Admin</h1>
     <p>Green Conveniência e Tabacaria</p>
-    <form id="loginForm">
+    <!-- Adicionado o onsubmit direto na tag form para garantir que NÃO recarregue a página -->
+    <form id="loginForm" onsubmit="event.preventDefault();">
       <label for="email">Email</label>
-      <input type="email" id="email" required placeholder="seuemail@exemplo.com">
+      <input type="email" id="email" name="email" required placeholder="seuemail@exemplo.com">
       <label for="senha">Senha</label>
-      <input type="password" id="senha" required placeholder="••••••••">
+      <input type="password" id="senha" name="senha" required placeholder="••••••••">
       <button type="submit" class="btn-primary" id="btnLogin">Entrar</button>
       <div class="msg-erro" id="loginErro"></div>
     </form>
@@ -241,7 +242,7 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
     <div class="tab-content" id="tab-categorias">
       <div class="toolbar"><h2>Gerenciar Categorias</h2></div>
       <div style="background:var(--surface); border-radius:12px; padding:24px; max-width:600px; margin-bottom:24px;">
-        <form id="formCategoria" style="display:flex; gap:10px; flex-wrap:wrap;">
+        <form id="formCategoria" onsubmit="event.preventDefault();" style="display:flex; gap:10px; flex-wrap:wrap;">
           <input type="text" id="catNome" placeholder="Nome da Categoria" required style="flex:1; padding:10px; border-radius:8px; background:var(--surface-2); border:1px solid var(--line); color:white;">
           <input type="number" id="catOrdem" placeholder="Ordem" value="0" style="width:100px; padding:10px; border-radius:8px; background:var(--surface-2); border:1px solid var(--line); color:white;">
           <button type="submit" class="btn-primary" style="width:auto; padding:10px 20px;">Criar</button>
@@ -275,7 +276,7 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
         <div class="fin-dias" id="finListaDias"></div>
         <div id="finCaixa" style="display:none;">
           <h3 id="finTituloCaixa" style="margin-bottom:20px;">Caixa do Dia</h3>
-          <form class="fin-add-form" id="formTransacao">
+          <form class="fin-add-form" id="formTransacao" onsubmit="event.preventDefault();">
             <input type="text" id="finValor" required placeholder="Valor (R$)" class="mascara-moeda" autocomplete="off">
             <select id="finMetodo" required><option value="DIN.">DIN.</option><option value="DÉB.">DÉB.</option><option value="CRÉD.">CRÉD.</option><option value="PIX">PIX</option></select>
             <button type="submit" class="btn-primary">Lançar</button>
@@ -320,7 +321,7 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
         <div class="fin-dias" id="fluxoListaDias"></div>
         <div id="fluxoCaixa" style="display:none;">
           <h3 id="fluxoTituloCaixa" style="margin-bottom:20px;">Fluxo do Dia</h3>
-          <form class="fin-add-form" id="formFluxo">
+          <form class="fin-add-form" id="formFluxo" onsubmit="event.preventDefault();">
             <select id="fluxoTipo" required><option value="entrada">Entrada (+)</option><option value="saida">Saída (-)</option></select>
             <input type="text" id="fluxoValor" required placeholder="Valor (R$)" class="mascara-moeda" autocomplete="off">
             <input type="text" id="fluxoDesc" required placeholder="Descrição" autocomplete="off">
@@ -405,7 +406,7 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
       <h3 id="modalTitulo">Novo produto</h3>
       <button class="close" id="btnFecharModal">×</button>
     </div>
-    <form id="formProduto">
+    <form id="formProduto" onsubmit="event.preventDefault();">
       <div class="modal-body">
         <div class="form-grid">
           <div class="form-group full">
@@ -469,7 +470,7 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
 <div class="modal-overlay" id="modalRegistro">
   <div class="modal-box" style="max-width:500px;">
     <div class="modal-head"><h3 id="modalRegistroTitulo">Confirmar Registro</h3><button class="close" onclick="fecharModalRegistro()">×</button></div>
-    <form id="formRegistro">
+    <form id="formRegistro" onsubmit="event.preventDefault();">
       <div class="modal-body">
         <div class="form-grid">
           <div class="form-group full"><label>Código de Barras</label><input type="text" id="regCodigo" readonly></div>
@@ -490,7 +491,7 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
 <div class="modal-overlay" id="modalNovaConta">
   <div class="modal-box" style="max-width:400px;">
     <div class="modal-head"><h3>Abrir Conta</h3><button class="close" onclick="document.getElementById('modalNovaConta').style.display='none'">×</button></div>
-    <form id="formNovaConta">
+    <form id="formNovaConta" onsubmit="event.preventDefault();">
       <div class="modal-body">
         <div class="form-group full"><label>Nome do Cliente *</label><input type="text" id="novaContaNome" required placeholder="Ex: João" autocomplete="off"></div>
       </div>
@@ -546,7 +547,7 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
 <div class="modal-overlay" id="modalCaderneta">
   <div class="modal-box" style="max-width:400px;">
     <div class="modal-head"><h3>Nova Anotação (Fiado)</h3><button class="close" onclick="document.getElementById('modalCaderneta').style.display='none'">×</button></div>
-    <form id="formCaderneta">
+    <form id="formCaderneta" onsubmit="event.preventDefault();">
       <div class="modal-body">
         <div class="form-grid">
           <div class="form-group full"><label>Nome do Cliente *</label><input type="text" id="cadNome" required autocomplete="off" style="text-transform: capitalize;"></div>
@@ -637,7 +638,7 @@ async function api(path, opts = {}){
 
 // LOGIN BLINDADO
 $('#loginForm').addEventListener('submit', async (e) => {
-  e.preventDefault(); // Impede recarregar a página
+  e.preventDefault(); 
   const btn = $('#btnLogin'); const erroBox = $('#loginErro');
   erroBox.classList.remove('show'); btn.disabled = true; btn.textContent = 'Entrando...';
   
@@ -658,7 +659,7 @@ $('#loginForm').addEventListener('submit', async (e) => {
   } catch (err) { 
     erroBox.textContent = err.message; 
     erroBox.classList.add('show'); 
-    alert("Erro ao logar: " + err.message); // Aviso na tela pra vc ver o que houve
+    alert("Erro ao logar: " + err.message);
   } 
   finally { 
     btn.disabled = false; 
@@ -1075,7 +1076,6 @@ function renderizarContasDias() {
     return;
   }
 
-  // Agrupar por data (pega os 10 primeiros caracteres YYYY-MM-DD do criado_em)
   const agrupado = {};
   contas.forEach(c => {
     let data = c.criado_em ? c.criado_em.split(' ')[0] : 'Sem data';
@@ -1297,7 +1297,7 @@ window.abrirModalCaderneta = function() { $('#cadNome').value = ''; $('#cadValor
 $('#formCaderneta').addEventListener('submit', async (e) => {
   e.preventDefault(); const btn = e.target.querySelector('button'); btn.disabled = true;
   try { await api('/api/admin/caderneta', { method: 'POST', body: JSON.stringify({ cliente_nome: $('#cadNome').value, data: $('#cadData').value, valor: $('#cadValor').value }) }); toast('Anotação salva!'); $('#modalCaderneta').style.display = 'none'; await carregarCaderneta(); } catch (err) { toast(err.message, true); } finally { btn.disabled = false; }
-};
+});
 
 /* ============================ CONFIGS E STATUS ============================ */
 async function carregarStatusLoja(){
