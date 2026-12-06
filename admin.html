@@ -308,30 +308,15 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
       <div class="grid-produtos" id="listaComandas"></div>
     </div>
 
-    <!-- ABA CADERNETA (DEVEDORES) -->
+    <!-- ABA CADERNETA (DEVEDORES) - AGORA SÓ POR CLIENTE -->
     <div class="tab-content" id="tab-caderneta">
       <div class="toolbar">
         <h2>Caderneta (Devedores) <small id="cadernetaContador">—</small></h2>
         <button class="btn-new" onclick="abrirModalCaderneta()">+ Nova Anotação Direta</button>
       </div>
       
-      <div style="display:flex; gap:10px; margin-bottom:24px; border-bottom:1px solid var(--line); padding-bottom:10px;">
-        <button class="btn-ghost active" id="btnViewClientes" onclick="mudarAbaCaderneta('clientes')" style="background:var(--green-soft); color:var(--green); border-color:var(--line-green);">Por Cliente (Total)</button>
-        <button class="btn-ghost" id="btnViewDias" onclick="mudarAbaCaderneta('dias')">Por Dia</button>
-      </div>
-
+      <!-- Apenas a visão de clientes fica visível agora -->
       <div id="caderneta-view-clientes" class="grid-produtos"></div>
-
-      <div id="caderneta-view-dias" style="display:none;">
-        <div class="fin-dias" id="cadernetaListaDias"></div>
-        <div id="cadernetaDetalheDia" style="display:none; margin-top:20px;">
-          <h3 id="cadernetaTituloDia" style="margin-bottom:20px;">Dívidas do Dia</h3>
-          <table class="fin-tabela" style="width:100%; border-collapse:collapse;">
-            <thead><tr><th>Cliente</th><th>Valor</th><th>Ação</th></tr></thead>
-            <tbody id="cadernetaTabelaDia"></tbody>
-          </table>
-        </div>
-      </div>
     </div>
 
     <!-- ABA CONFIGURAÇÕES -->
@@ -511,8 +496,6 @@ let comandaAtual = null;
 
 // Caderneta
 let cadernetaDados = [];
-let visaoCaderneta = 'clientes';
-let dataDiaSelecionado = '';
 
 const $ = sel => document.querySelector(sel);
 
@@ -781,42 +764,23 @@ async function carregarCaderneta() {
   } catch (err) { toast('Erro ao carregar caderneta', true); }
 }
 
-function mudarAbaCaderneta(visao) {
-  visaoCaderneta = visao;
-  document.getElementById('btnViewClientes').style.background = visao === 'clientes' ? 'var(--green-soft)' : 'transparent';
-  document.getElementById('btnViewClientes').style.color = visao === 'clientes' ? 'var(--green)' : 'var(--muted)';
-  document.getElementById('btnViewClientes').style.borderColor = visao === 'clientes' ? 'var(--line-green)' : 'var(--line)';
-
-  document.getElementById('btnViewDias').style.background = visao === 'dias' ? 'var(--green-soft)' : 'transparent';
-  document.getElementById('btnViewDias').style.color = visao === 'dias' ? 'var(--green)' : 'var(--muted)';
-  document.getElementById('btnViewDias').style.borderColor = visao === 'dias' ? 'var(--line-green)' : 'var(--line)';
-
-  document.getElementById('caderneta-view-clientes').style.display = visao === 'clientes' ? 'grid' : 'none';
-  document.getElementById('caderneta-view-dias').style.display = visao === 'dias' ? 'block' : 'none';
-  
-  renderizarCaderneta();
-}
-
-function renderizarCaderneta() {
-  if (visaoCaderneta === 'clientes') renderizarPorCliente();
-  else renderizarPorDia();
-}
-
 function getCorDevedor(valor) {
   if (valor <= 55) return { cor: 'var(--green)', bg: 'var(--green-soft)', border: 'var(--line-green)' };
   if (valor <= 110) return { cor: '#fca311', bg: 'rgba(252, 163, 17, 0.1)', border: 'rgba(252, 163, 17, 0.35)' };
   return { cor: 'var(--red)', bg: 'var(--red-soft)', border: 'rgba(230, 57, 70, 0.35)' };
 }
 
-function renderizarPorCliente() {
+function renderizarCaderneta() {
   const container = document.getElementById('caderneta-view-clientes');
-  document.getElementById('cadernetaContador').textContent = `${cadernetaDados.length} anotações`;
+  document.getElementById('cadernetaContador').textContent = `${cadernetaDados.length} devedores`;
   
   if (cadernetaDados.length === 0) {
     container.innerHTML = '<div style="grid-column: 1/-1; text-align:center; color:var(--muted); padding:40px;">Nenhuma dívida pendente.</div>';
     return;
   }
 
+  // Como agora o backend soma tudo no mesmo nome, o array já vem único por cliente.
+  // Mas mantemos o map simples caso tenha dados antigos duplicados.
   const agrupado = {};
   cadernetaDados.forEach(item => {
     const nome = item.cliente_nome;
@@ -832,7 +796,7 @@ function renderizarPorCliente() {
         <div style="display:flex; justify-content:space-between; align-items:flex-start;">
           <div>
             <h3 style="font-size:18px; font-weight:800; color:var(--txt); text-transform:capitalize;">${c.nome}</h3>
-            <p style="font-size:12px; color:var(--muted); margin-top:4px;">${c.itens.length} anotação(ões)</p>
+            <p style="font-size:12px; color:var(--muted); margin-top:4px;">Atualizado recentemente</p>
           </div>
           <div style="font-size:22px; font-weight:900; color:${styleCor.cor};">${formatarMoedaExibir(c.total)}</div>
         </div>
@@ -844,68 +808,8 @@ function renderizarPorCliente() {
   }).join('');
 }
 
-function renderizarPorDia() {
-  const listaDias = document.getElementById('cadernetaListaDias');
-  
-  if (cadernetaDados.length === 0) {
-    listaDias.innerHTML = '<div style="grid-column: 1/-1; text-align:center; color:var(--muted); padding:20px;">Nenhum dia com movimento.</div>';
-    return;
-  }
-
-  const diasComDivida = [...new Set(cadernetaDados.map(d => d.data))].sort((a,b) => b.localeCompare(a));
-  
-  listaDias.innerHTML = diasComDivida.map(dataStr => {
-    const dividasDoDia = cadernetaDados.filter(d => d.data === dataStr);
-    const totalDia = dividasDoDia.reduce((acc, d) => acc + (d.valor || 0), 0);
-    const partes = dataStr.split('-');
-    return `
-      <div class="fin-dia-card" onclick="abrirDiaCaderneta('${dataStr}')">
-        <h4>${partes[2]}/${partes[1]}</h4>
-        <p>${formatarMoedaExibir(totalDia)}</p>
-        <span style="font-size:10px; color:var(--muted); display:block; margin-top:4px;">${dividasDoDia.length} clientes</span>
-      </div>
-    `;
-  }).join('');
-}
-
-window.abrirDiaCaderneta = function(dataStr) {
-  dataDiaSelecionado = dataStr;
-  document.getElementById('cadernetaListaDias').style.display = 'none';
-  document.getElementById('cadernetaDetalheDia').style.display = 'block';
-  
-  const partes = dataStr.split('-');
-  document.getElementById('cadernetaTituloDia').textContent = `Dívidas do Dia: ${partes[2]}/${partes[1]}/${partes[0]}`;
-  
-  const dividasDoDia = cadernetaDados.filter(d => d.data === dataStr);
-  
-  document.getElementById('cadernetaTabelaDia').innerHTML = dividasDoDia.map(d => `
-    <tr>
-      <td><b>${d.cliente_nome}</b></td>
-      <td style="color:var(--green); font-weight:bold;">${formatarMoedaExibir(d.valor)}</td>
-      <td style="text-align:right;">
-        <button onclick="quitarDiaIndividual(${d.id})" class="btn-edit" style="padding:6px 12px; background:var(--green-soft); color:var(--green); border-radius:6px;">OK (Quitar)</button>
-      </td>
-    </tr>
-  `).join('');
-};
-
-window.fecharDetalheDia = function() {
-  document.getElementById('cadernetaListaDias').style.display = 'grid';
-  document.getElementById('cadernetaDetalheDia').style.display = 'none';
-};
-
-window.quitarDiaIndividual = async function(id) {
-  if (!confirm('Marcar como pago? A dívida deste dia sairá da lista.')) return;
-  try {
-    await api('/api/admin/caderneta?id=' + id, { method: 'DELETE' });
-    toast('Dívida quitada!');
-    await carregarCaderneta();
-    abrirDiaCaderneta(dataDiaSelecionado);
-  } catch (err) { toast(err.message, true); }
-};
-
 window.quitarTudoCliente = async function(nome) {
-  if (!confirm(`Quitar TODAS as dívidas de ${nome}?`)) return;
+  if (!confirm(`Quitar TODAS as dívidas de ${nome}? O nome dele sairá da lista.`)) return;
   try {
     await api('/api/admin/caderneta/cliente?nome=' + encodeURIComponent(nome), { method: 'DELETE' });
     toast('Cliente quitado!');
