@@ -404,9 +404,9 @@ async function salvarRegistroBarras({ request, env }){
   let precoLimpo = p.preco ? p.preco.replace('R$', '').trim() : null;
 
   await env.DB.prepare(
-    `INSERT OR REPLACE INTO registro_barras (codigo_barras, nome, marca, preco) 
-     VALUES (?, ?, ?, ?)`
-  ).bind(p.codigo_barras, p.nome, p.marca || null, precoLimpo).run();
+    `INSERT OR REPLACE INTO registro_barras (codigo_barras, nome, marca, preco, variacoes) 
+     VALUES (?, ?, ?, ?, ?)`
+  ).bind(p.codigo_barras, p.nome, p.marca || null, precoLimpo, p.variacoes || null).run();
   
   return json({ ok: true });
 }
@@ -421,8 +421,8 @@ async function editarRegistroBarras({ request, env }){
   let precoLimpo = p.preco ? p.preco.replace('R$', '').trim() : null;
 
   await env.DB.prepare(
-    `UPDATE registro_barras SET nome = ?, marca = ?, preco = ? WHERE id = ?`
-  ).bind(p.nome, p.marca || null, precoLimpo, p.id).run();
+    `UPDATE registro_barras SET nome = ?, marca = ?, preco = ?, variacoes = ? WHERE id = ?`
+  ).bind(p.nome, p.marca || null, precoLimpo, p.variacoes || null, p.id).run();
   
   return json({ ok: true });
 }
