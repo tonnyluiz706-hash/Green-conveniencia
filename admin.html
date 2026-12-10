@@ -1789,7 +1789,8 @@ $('#biparCodigo').addEventListener('keypress', async (e) => {
 });
 
 window.editarRegistro = function(id) {
-  const r = registrosBarras.find(x => x.id === id);
+  // CORREÇÃO AQUI: usando == em vez de === para comparar ID numérico com string
+  const r = registrosBarras.find(x => x.id == id);
   if (!r) return;
   
   editandoRegistroId = id;
