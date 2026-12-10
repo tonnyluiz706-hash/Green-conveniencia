@@ -333,7 +333,6 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
             <tbody id="pdvTabelaBody"></tbody>
           </table>
 
-          <!-- NOVO: Troco e Valor Pago -->
           <div style="display:flex; gap:10px; margin:20px 0;">
             <div style="flex:1; display:flex; flex-direction:column; justify-content:center; background:var(--surface-2); padding:15px; border-radius:8px; border:1px solid var(--line);">
               <span style="font-size:11px; color:var(--muted); text-transform:uppercase; font-weight:700; letter-spacing:.05em;">Total a Pagar</span>
@@ -531,7 +530,6 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
           <div class="form-group"><label>Marca</label><input type="text" id="regMarca"></div>
           <div class="form-group"><label>Preço (R$)</label><input type="text" id="regPreco" class="mascara-moeda" autocomplete="off"></div>
           
-          <!-- NOVO: Variações no Registro de Barras -->
           <div class="form-group full">
             <label>Variações (Opcional)</label>
             <div class="variacoes-container" id="containerVariacoesReg"></div>
@@ -625,7 +623,7 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
   </div>
 </div>
 
-<!-- NOVO MODAL: ESCOLHER VARIAÇÃO NO PDV -->
+<!-- MODAL DE ESCOLHER VARIAÇÃO NO PDV -->
 <div class="modal-overlay" id="modalVariacaoPdv">
   <div class="modal-box" style="max-width:400px;">
     <div class="modal-head"><h3>Escolha a Opção</h3><button class="close" data-close="modalVariacaoPdv">×</button></div>
@@ -713,6 +711,19 @@ document.body.addEventListener('click', (e) => {
   if (e.target.matches('[data-close]')) {
     const modalId = e.target.dataset.close;
     document.getElementById(modalId).classList.remove('show');
+  }
+});
+
+// ATALHOS DE TECLADO PARA VARIAÇÃO
+document.addEventListener('keydown', (e) => {
+  if ($('#modalVariacaoPdv').classList.contains('show')) {
+    if (e.key >= '1' && e.key <= '9') {
+      const index = parseInt(e.key) - 1;
+      const botoes = $('#listaVariacoesPdv').querySelectorAll('button');
+      if (botoes[index]) {
+        botoes[index].click();
+      }
+    }
   }
 });
 
@@ -1175,8 +1186,8 @@ async function adicionarProdutoPdv(codigo) {
       const container = $('#listaVariacoesPdv');
       container.innerHTML = variacoes.map((v, index) => `
         <button class="btn-primary" data-idx="${index}" data-codigo="${p.codigo_barras}" style="margin-bottom:10px; background:var(--surface-2); color:var(--txt); border:1px solid var(--line); justify-content:space-between; padding:15px 20px;">
-          <span>${v.nome}</span>
-          <span>${formatarMoedaExibir(v.preco)}</span>
+          <span>Opção ${index + 1}: ${v.nome}</span>
+          <span>Preço: ${formatarMoedaExibir(v.preco)}</span>
         </button>
       `).join('');
       
@@ -1472,11 +1483,11 @@ $('#contaBipar').addEventListener('keypress', async (e) => {
       }
 
       if (variacoes.length > 0) {
-        const container = $('#listaVariacoesPdv'); // Reutilizando o modal de escolha do PDV
+        const container = $('#listaVariacoesPdv');
         container.innerHTML = variacoes.map((v, index) => `
           <button class="btn-primary" data-idx="${index}" data-codigo="${p.codigo_barras}" style="margin-bottom:10px; background:var(--surface-2); color:var(--txt); border:1px solid var(--line); justify-content:space-between; padding:15px 20px;">
-            <span>${v.nome}</span>
-            <span>${formatarMoedaExibir(v.preco)}</span>
+            <span>Opção ${index + 1}: ${v.nome}</span>
+            <span>Preço: ${formatarMoedaExibir(v.preco)}</span>
           </button>
         `).join('');
         
@@ -1657,7 +1668,6 @@ $('#btnVoltarConfig').addEventListener('click', () => {
   $('#tab-config').classList.add('active'); document.querySelector('.nav-tabs button[data-tab="config"]').classList.add('active');
 });
 
-// NOVO: Variações no Registro de Barras
 function adicionarLinhaVariacaoReg(nome = '', preco = '') {
   const container = $('#containerVariacoesReg');
   const row = document.createElement('div');
@@ -1674,16 +1684,32 @@ $('#btnAddVariacaoReg').addEventListener('click', () => adicionarLinhaVariacaoRe
 async function carregarRegistrosBarras() {
   try {
     const data = await api('/api/admin/registro-barras'); registrosBarras = data.registros || [];
-    $('#tabelaRegistrosBody').innerHTML = registrosBarras.map(r => `<tr><td>${r.nome}</td><td>${r.marca||'-'}</td><td>${formatarMoedaExibir(r.preco)}</td><td>${r.codigo_barras}</td><td><button class="btn-del-reg" data-id="${r.id}" style="color:var(--red);">X</button></td></tr>`).join('');
+    $('#tabelaRegistrosBody').innerHTML = registrosBarras.map(r => `
+      <tr>
+        <td>${r.nome}</td>
+        <td>${r.marca||'-'}</td>
+        <td>${formatarMoedaExibir(r.preco)}</td>
+        <td>${r.codigo_barras}</td>
+        <td>
+          <button class="btn-edit-reg" data-id="${r.id}" style="color:var(--green); margin-right:10px; font-weight:bold;">Editar</button>
+          <button class="btn-del-reg" data-id="${r.id}" style="color:var(--red); font-weight:bold;">X</button>
+        </td>
+      </tr>
+    `).join('');
   } catch (err) {}
 }
+
 document.body.addEventListener('click', async (e) => {
   if (e.target.matches('.btn-del-reg')) {
-    if (!confirm('Apagar?')) return; await api('/api/admin/registro-barras?id=' + e.target.dataset.id, { method: 'DELETE' }); carregarRegistrosBarras();
+    if (!confirm('Apagar?')) return; 
+    await api('/api/admin/registro-barras?id=' + e.target.dataset.id, { method: 'DELETE' }); 
+    carregarRegistrosBarras();
+  }
+  if (e.target.matches('.btn-edit-reg')) {
+    editarRegistro(e.target.dataset.id);
   }
 });
 
-// Atualizando o evento de submit do Registro de Barras para incluir variações
 $('#formRegistro').addEventListener('submit', async (e) => {
   e.preventDefault();
   const btn = $('#btnSalvarReg');
@@ -1720,7 +1746,6 @@ $('#formRegistro').addEventListener('submit', async (e) => {
   }
 });
 
-// Adicionando variações ao editar ou criar via código de barras
 $('#biparCodigo').addEventListener('keypress', async (e) => {
   if (e.key === 'Enter') {
     const codigo = e.target.value.trim();
@@ -1783,13 +1808,6 @@ window.editarRegistro = function(id) {
   $('#btnSalvarReg').textContent = 'Atualizar Produto';
   $('#modalRegistro').classList.add('show');
 };
-
-// Forçando a tabela a abrir o modal ao clicar no botão "Editar"
-document.body.addEventListener('click', async (e) => {
-  if (e.target.closest('tr') && e.target.tagName === 'TD') {
-     // Se o usuário quiser clicar na linha para editar (opcional, mas já tem o botão X)
-  }
-});
 
 if (token) { abrirDashboard(); }
 </script>
