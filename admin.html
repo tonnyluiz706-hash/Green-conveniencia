@@ -332,9 +332,30 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
             <thead><tr><th>Produto</th><th>Qtd</th><th>Preço Un.</th><th>Total</th><th>Ação</th></tr></thead>
             <tbody id="pdvTabelaBody"></tbody>
           </table>
-          <div style="margin:20px 0; font-size:24px; font-weight:800; color:var(--green);">Total: <span id="pdvTotal">R$ 0,00</span></div>
+
+          <!-- NOVO: Troco e Valor Pago -->
+          <div style="display:flex; gap:10px; margin:20px 0;">
+            <div style="flex:1; display:flex; flex-direction:column; justify-content:center; background:var(--surface-2); padding:15px; border-radius:8px; border:1px solid var(--line);">
+              <span style="font-size:11px; color:var(--muted); text-transform:uppercase; font-weight:700; letter-spacing:.05em;">Total a Pagar</span>
+              <span style="font-size:24px; font-weight:900; color:var(--green); text-shadow:0 0 10px rgba(0,177,64,.2);" id="pdvTotal">R$ 0,00</span>
+            </div>
+            <div style="flex:1; display:flex; flex-direction:column; justify-content:center;">
+              <label style="font-size:11px; color:var(--muted); text-transform:uppercase; font-weight:700; letter-spacing:.05em; margin-bottom:4px;">Valor Entregue (R$)</label>
+              <input type="text" id="pdvValorPago" class="mascara-moeda" placeholder="R$ 0,00" style="width:100%; padding:12px; border-radius:8px; background:var(--bg); border:1px solid var(--line); color:white; outline:none; font-size:18px; font-weight:bold;">
+            </div>
+            <div style="flex:1; display:flex; flex-direction:column; justify-content:center; background:var(--surface-2); padding:15px; border-radius:8px; border:1px solid var(--line);">
+              <span style="font-size:11px; color:var(--muted); text-transform:uppercase; font-weight:700; letter-spacing:.05em;">Troco / Falta</span>
+              <span style="font-size:24px; font-weight:900; color:var(--muted);" id="pdvTroco">R$ 0,00</span>
+            </div>
+          </div>
+
           <div class="pdv-pagamento" style="display:flex; gap:10px;">
-            <select id="pdvMetodo" style="flex:1; padding:12px; border-radius:8px; background:var(--surface-2); border:1px solid var(--line); color:white;"><option value="DIN.">Dinheiro</option><option value="DÉB.">Débito</option><option value="CRÉD.">Crédito</option><option value="PIX">PIX</option></select>
+            <select id="pdvMetodo" style="flex:1; padding:12px; border-radius:8px; background:var(--surface-2); border:1px solid var(--line); color:white;">
+              <option value="DIN.">Dinheiro</option>
+              <option value="DÉB.">Débito</option>
+              <option value="CRÉD.">Crédito</option>
+              <option value="PIX">PIX</option>
+            </select>
             <button class="btn-primary" id="btnFinalizarPdv">Confirmar Pagamento</button>
           </div>
         </div>
@@ -509,6 +530,13 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
           <div class="form-group full"><label>Nome do Produto</label><input type="text" id="regNome" required></div>
           <div class="form-group"><label>Marca</label><input type="text" id="regMarca"></div>
           <div class="form-group"><label>Preço (R$)</label><input type="text" id="regPreco" class="mascara-moeda" autocomplete="off"></div>
+          
+          <!-- NOVO: Variações no Registro de Barras -->
+          <div class="form-group full">
+            <label>Variações (Opcional)</label>
+            <div class="variacoes-container" id="containerVariacoesReg"></div>
+            <button type="button" class="btn-add-variacao" id="btnAddVariacaoReg">+ Adicionar Variação</button>
+          </div>
         </div>
       </div>
       <div class="modal-foot">
@@ -594,6 +622,16 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
         <button type="submit" class="btn-primary">Anotar</button>
       </div>
     </form>
+  </div>
+</div>
+
+<!-- NOVO MODAL: ESCOLHER VARIAÇÃO NO PDV -->
+<div class="modal-overlay" id="modalVariacaoPdv">
+  <div class="modal-box" style="max-width:400px;">
+    <div class="modal-head"><h3>Escolha a Opção</h3><button class="close" data-close="modalVariacaoPdv">×</button></div>
+    <div class="modal-body" id="listaVariacoesPdv" style="display:flex; flex-direction:column; gap:10px;">
+      <!-- Botões injetados via JS -->
+    </div>
   </div>
 </div>
 
@@ -1091,7 +1129,7 @@ async function carregarPdvDias() {
   } catch (err) {}
 }
 async function abrirPdvDia(dataStr) {
-  pdvDataAtual = dataStr; pdvCarrinho = []; renderizarPdvCarrinho();
+  pdvDataAtual = dataStr; pdvCarrinho = []; renderizarPdvCarrinho(); $('#pdvValorPago').value = '';
   const partes = dataStr.split('-'); $('#pdvTituloCaixa').textContent = `Caixa PDV: ${partes[2]}/${partes[1]}/${partes[0]}`;
   $('#pdvListaDias').style.display = 'none'; $('#pdvCaixa').style.display = 'block';
   const isFechado = diasFechadosPdv.find(d => d.data === pdvDataAtual && d.fechado === 1);
@@ -1100,27 +1138,93 @@ async function abrirPdvDia(dataStr) {
 }
 function fecharPdv() { $('#pdvListaDias').style.display = 'grid'; $('#pdvCaixa').style.display = 'none'; pdvDataAtual = ''; pdvCarrinho = []; renderizarPdvCarrinho(); };
 
+function calcularTrocoPdv() {
+  const total = pdvCarrinho.reduce((acc, item) => acc + (item.preco * item.qtd), 0);
+  let pagoStr = $('#pdvValorPago').value.replace('R$', '').replace(/\./g, '').replace(',', '.').trim();
+  let pago = parseFloat(pagoStr) || 0;
+
+  if (pago <= 0) {
+    $('#pdvTroco').textContent = 'R$ 0,00';
+    $('#pdvTroco').style.color = 'var(--muted)';
+    return;
+  }
+
+  const dif = pago - total;
+  if (dif < 0) {
+    $('#pdvTroco').textContent = 'Falta: ' + formatarMoedaExibir(Math.abs(dif));
+    $('#pdvTroco').style.color = 'var(--red)';
+  } else {
+    $('#pdvTroco').textContent = 'Troco: ' + formatarMoedaExibir(dif);
+    $('#pdvTroco').style.color = 'var(--green)';
+  }
+}
+
+$('#pdvValorPago').addEventListener('input', calcularTrocoPdv);
+
+async function adicionarProdutoPdv(codigo) {
+  try {
+    const data = await api('/api/pdv/buscar?codigo=' + encodeURIComponent(codigo));
+    const p = data.produto;
+    
+    let variacoes = [];
+    if (p.variacoes) {
+      try { variacoes = JSON.parse(p.variacoes); } catch(e){}
+    }
+
+    if (variacoes.length > 0) {
+      const container = $('#listaVariacoesPdv');
+      container.innerHTML = variacoes.map((v, index) => `
+        <button class="btn-primary" data-idx="${index}" data-codigo="${p.codigo_barras}" style="margin-bottom:10px; background:var(--surface-2); color:var(--txt); border:1px solid var(--line); justify-content:space-between; padding:15px 20px;">
+          <span>${v.nome}</span>
+          <span>${formatarMoedaExibir(v.preco)}</span>
+        </button>
+      `).join('');
+      
+      container.querySelectorAll('button').forEach((btn, index) => {
+        btn.addEventListener('click', () => {
+          const v = variacoes[index];
+          const preco = parseFloat(v.preco.replace(',', '.')) || 0;
+          const item = pdvCarrinho.find(i => i.codigo_barras === p.codigo_barras && i.nome === v.nome);
+          if (item) item.qtd += 1; else pdvCarrinho.push({ codigo_barras: p.codigo_barras, nome: v.nome, preco, qtd: 1 });
+          renderizarPdvCarrinho();
+          calcularTrocoPdv();
+          $('#modalVariacaoPdv').classList.remove('show');
+          setTimeout(() => $('#pdvBipar').focus(), 100);
+        });
+      });
+
+      $('#modalVariacaoPdv').classList.add('show');
+    } else {
+      const preco = parseFloat(p.preco.replace(',', '.')) || 0;
+      const item = pdvCarrinho.find(i => i.codigo_barras === p.codigo_barras && i.nome === p.nome);
+      if (item) item.qtd += 1; else pdvCarrinho.push({ codigo_barras: p.codigo_barras, nome: p.nome, preco, qtd: 1 });
+      renderizarPdvCarrinho();
+      calcularTrocoPdv();
+    }
+  } catch (err) {
+    toast(err.message, true);
+  }
+}
+
 $('#pdvBipar').addEventListener('keypress', async (e) => {
   if (e.key === 'Enter') {
-    const codigo = e.target.value.trim(); if (!codigo) return; e.target.disabled = true;
-    try {
-      const data = await api('/api/pdv/buscar?codigo=' + encodeURIComponent(codigo)); const p = data.produto;
-      const item = pdvCarrinho.find(i => i.codigo_barras === p.codigo_barras);
-      if (item) item.qtd += 1; else pdvCarrinho.push({ codigo_barras: p.codigo_barras, nome: p.nome, preco: parseFloat(p.preco.replace(',', '.')) || 0, qtd: 1 });
-      renderizarPdvCarrinho();
-    } catch (err) { toast(err.message, true); } finally { e.target.value = ''; e.target.disabled = false; e.target.focus(); }
+    const codigo = e.target.value.trim(); if (!codigo) return; 
+    e.target.disabled = true; e.target.value = '';
+    await adicionarProdutoPdv(codigo);
+    e.target.disabled = false; e.target.focus();
   }
 });
 
 function renderizarPdvCarrinho() {
   const tbody = $('#pdvTabelaBody');
-  if (pdvCarrinho.length === 0) { tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:20px;">Nenhum item.</td></tr>'; $('#pdvTotal').textContent = 'R$ 0,00'; return; }
+  if (pdvCarrinho.length === 0) { tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:20px;">Nenhum item.</td></tr>'; $('#pdvTotal').textContent = 'R$ 0,00'; calcularTrocoPdv(); return; }
   let total = 0;
   tbody.innerHTML = pdvCarrinho.map((item, index) => {
     const sub = item.preco * item.qtd; total += sub;
     return `<tr><td>${item.nome}</td><td>${item.qtd}</td><td>${formatarMoedaExibir(item.preco)}</td><td style="color:var(--green); font-weight:bold;">${formatarMoedaExibir(sub)}</td><td><button class="btn-rm-pdv" data-idx="${index}" style="color:var(--red);">×</button></td></tr>`;
   }).join('');
   $('#pdvTotal').textContent = formatarMoedaExibir(total);
+  calcularTrocoPdv();
 }
 document.body.addEventListener('click', (e) => {
   if (e.target.matches('.btn-rm-pdv')) { pdvCarrinho.splice(e.target.dataset.idx, 1); renderizarPdvCarrinho(); }
@@ -1128,7 +1232,19 @@ document.body.addEventListener('click', (e) => {
 $('#btnFinalizarPdv').addEventListener('click', async () => {
   if (pdvCarrinho.length === 0) return toast('Adicione itens.', true);
   const total = pdvCarrinho.reduce((acc, item) => acc + (item.preco * item.qtd), 0);
-  try { await api('/api/admin/financeiro', { method: 'POST', body: JSON.stringify({ data: pdvDataAtual, valor: total, metodo_pagamento: $('#pdvMetodo').value }) }); pdvCarrinho = []; renderizarPdvCarrinho(); toast('Venda finalizada!'); } catch (err) { toast(err.message, true); }
+  const metodo = $('#pdvMetodo').value;
+
+  if (metodo === 'DIN.') {
+    let pagoStr = $('#pdvValorPago').value.replace('R$', '').replace(/\./g, '').replace(',', '.').trim();
+    let pago = parseFloat(pagoStr) || 0;
+    if (pago < total) return toast('Valor pago insuficiente.', true);
+  }
+
+  try { 
+    await api('/api/admin/financeiro', { method: 'POST', body: JSON.stringify({ data: pdvDataAtual, valor: total, metodo_pagamento: metodo }) }); 
+    pdvCarrinho = []; renderizarPdvCarrinho(); $('#pdvValorPago').value = '';
+    toast('Venda finalizada!'); 
+  } catch (err) { toast(err.message, true); }
 });
 
 /* ============================ FLUXO ============================ */
@@ -1234,7 +1350,6 @@ function abrirDetalheContas(dataStr) {
   }
 
   lista.innerHTML = contasDoDia.map(c => {
-    // SOMA A QUANTIDADE TOTAL DE ITENS (ex: 2 Budweisers = 2 itens)
     const totalItens = c.itens.reduce((acc, item) => acc + item.quantidade, 0);
     
     return `
@@ -1259,7 +1374,7 @@ function abrirDetalheContas(dataStr) {
 
 document.body.addEventListener('click', async (e) => {
   if (e.target.matches('.btn-del-conta')) {
-    e.stopPropagation(); // Evita abrir o modal
+    e.stopPropagation();
     if (!confirm('Excluir esta conta inteira?')) return;
     try {
       await api('/api/admin/comandas?id=' + e.target.dataset.id, { method: 'DELETE' });
@@ -1350,12 +1465,42 @@ $('#contaBipar').addEventListener('keypress', async (e) => {
     try {
       const data = await api('/api/pdv/buscar?codigo=' + encodeURIComponent(codigo));
       const p = data.produto;
-      await api('/api/admin/comandas/item', { method: 'POST', body: JSON.stringify({ comanda_id: contaAtual.id, codigo_barras: p.codigo_barras, nome: p.nome, preco: p.preco, quantidade: 1 }) });
       
-      await carregarContas();
-      contaAtual = contas.find(c => c.id === contaAtual.id);
-      renderizarItensConta();
-      if (contaDataAtual) abrirDetalheContas(contaDataAtual); // Atualiza a lista de trás
+      let variacoes = [];
+      if (p.variacoes) {
+        try { variacoes = JSON.parse(p.variacoes); } catch(e){}
+      }
+
+      if (variacoes.length > 0) {
+        const container = $('#listaVariacoesPdv'); // Reutilizando o modal de escolha do PDV
+        container.innerHTML = variacoes.map((v, index) => `
+          <button class="btn-primary" data-idx="${index}" data-codigo="${p.codigo_barras}" style="margin-bottom:10px; background:var(--surface-2); color:var(--txt); border:1px solid var(--line); justify-content:space-between; padding:15px 20px;">
+            <span>${v.nome}</span>
+            <span>${formatarMoedaExibir(v.preco)}</span>
+          </button>
+        `).join('');
+        
+        container.querySelectorAll('button').forEach((btn, index) => {
+          btn.addEventListener('click', async () => {
+            const v = variacoes[index];
+            await api('/api/admin/comandas/item', { method: 'POST', body: JSON.stringify({ comanda_id: contaAtual.id, codigo_barras: p.codigo_barras, nome: v.nome, preco: v.preco, quantidade: 1 }) });
+            await carregarContas();
+            contaAtual = contas.find(c => c.id === contaAtual.id);
+            renderizarItensConta();
+            if (contaDataAtual) abrirDetalheContas(contaDataAtual);
+            $('#modalVariacaoPdv').classList.remove('show');
+            setTimeout(() => $('#contaBipar').focus(), 100);
+          });
+        });
+
+        $('#modalVariacaoPdv').classList.add('show');
+      } else {
+        await api('/api/admin/comandas/item', { method: 'POST', body: JSON.stringify({ comanda_id: contaAtual.id, codigo_barras: p.codigo_barras, nome: p.nome, preco: p.preco, quantidade: 1 }) });
+        await carregarContas();
+        contaAtual = contas.find(c => c.id === contaAtual.id);
+        renderizarItensConta();
+        if (contaDataAtual) abrirDetalheContas(contaDataAtual); 
+      }
     } catch (err) { toast(err.message, true); } 
     finally { e.target.value = ''; e.target.disabled = false; e.target.focus(); }
   }
@@ -1375,12 +1520,11 @@ $('#btnAddItemConta').addEventListener('click', async () => {
     await carregarContas();
     contaAtual = contas.find(c => c.id === contaAtual.id);
     renderizarItensConta();
-    if (contaDataAtual) abrirDetalheContas(contaDataAtual); // Atualiza a lista de trás
+    if (contaDataAtual) abrirDetalheContas(contaDataAtual); 
   } catch (err) { toast(err.message, true); }
 });
 
 document.body.addEventListener('click', async (e) => {
-  // Botão X: Apaga o item de vez
   if (e.target.matches('.btn-remover-item')) {
     if (!contaAtual) return;
     try {
@@ -1388,27 +1532,25 @@ document.body.addEventListener('click', async (e) => {
       await carregarContas();
       contaAtual = contas.find(c => c.id === contaAtual.id);
       renderizarItensConta();
-      if (contaDataAtual) abrirDetalheContas(contaDataAtual); // Atualiza a lista de trás
+      if (contaDataAtual) abrirDetalheContas(contaDataAtual);
     } catch (err) { toast(err.message, true); }
   }
 
-  // Botão +: Adiciona 1
   if (e.target.matches('.btn-add-item')) {
     const item = contaAtual.itens.find(i => i.id == e.target.dataset.id);
     if (item) {
       await api('/api/admin/comandas/item', { method: 'POST', body: JSON.stringify({ comanda_id: contaAtual.id, nome: item.nome, preco: item.preco, quantidade: 1 }) });
       await carregarContas(); contaAtual = contas.find(c => c.id === contaAtual.id); renderizarItensConta();
-      if (contaDataAtual) abrirDetalheContas(contaDataAtual); // Atualiza a lista de trás
+      if (contaDataAtual) abrirDetalheContas(contaDataAtual); 
     }
   }
 
-  // Botão -: Subtrai 1
   if (e.target.matches('.btn-sub-item')) {
     const item = contaAtual.itens.find(i => i.id == e.target.dataset.id);
     if (item) {
       await api('/api/admin/comandas/item', { method: 'POST', body: JSON.stringify({ comanda_id: contaAtual.id, nome: item.nome, preco: item.preco, quantidade: -1 }) });
       await carregarContas(); contaAtual = contas.find(c => c.id === contaAtual.id); renderizarItensConta();
-      if (contaDataAtual) abrirDetalheContas(contaDataAtual); // Atualiza a lista de trás
+      if (contaDataAtual) abrirDetalheContas(contaDataAtual); 
     }
   }
 });
@@ -1514,6 +1656,21 @@ $('#btnVoltarConfig').addEventListener('click', () => {
   document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
   $('#tab-config').classList.add('active'); document.querySelector('.nav-tabs button[data-tab="config"]').classList.add('active');
 });
+
+// NOVO: Variações no Registro de Barras
+function adicionarLinhaVariacaoReg(nome = '', preco = '') {
+  const container = $('#containerVariacoesReg');
+  const row = document.createElement('div');
+  row.className = 'variacao-row';
+  row.innerHTML = `
+    <input type="text" placeholder="Nome (ex: Skol Fardo)" value="${nome}" class="var-nome">
+    <input type="text" placeholder="Preço (ex: R$ 48,00)" value="${preco}" class="var-preco">
+    <button type="button" onclick="this.parentElement.remove()">×</button>
+  `;
+  container.appendChild(row);
+}
+$('#btnAddVariacaoReg').addEventListener('click', () => adicionarLinhaVariacaoReg());
+
 async function carregarRegistrosBarras() {
   try {
     const data = await api('/api/admin/registro-barras'); registrosBarras = data.registros || [];
@@ -1523,6 +1680,114 @@ async function carregarRegistrosBarras() {
 document.body.addEventListener('click', async (e) => {
   if (e.target.matches('.btn-del-reg')) {
     if (!confirm('Apagar?')) return; await api('/api/admin/registro-barras?id=' + e.target.dataset.id, { method: 'DELETE' }); carregarRegistrosBarras();
+  }
+});
+
+// Atualizando o evento de submit do Registro de Barras para incluir variações
+$('#formRegistro').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = $('#btnSalvarReg');
+  btn.disabled = true; btn.textContent = 'Salvando...';
+  
+  const variacoesArray = [];
+  document.querySelectorAll('#containerVariacoesReg .variacao-row').forEach(row => {
+    const nome = row.querySelector('.var-nome').value.trim(), preco = row.querySelector('.var-preco').value.trim();
+    if (nome && preco) variacoesArray.push({ nome, preco });
+  });
+
+  const payload = {
+    id: editandoRegistroId,
+    codigo_barras: $('#regCodigo').value,
+    nome: $('#regNome').value,
+    marca: $('#regMarca').value,
+    preco: $('#regPreco').value,
+    variacoes: variacoesArray.length > 0 ? JSON.stringify(variacoesArray) : null
+  };
+
+  try {
+    if (editandoRegistroId) {
+      await api('/api/admin/registro-barras', { method: 'PUT', body: JSON.stringify(payload) });
+      toast('Registro atualizado!');
+    } else {
+      await api('/api/admin/registro-barras', { method: 'POST', body: JSON.stringify(payload) });
+      toast('Registrado com sucesso!');
+    }
+    $('#modalRegistro').classList.remove('show'); carregarRegistrosBarras();
+  } catch (err) {
+    toast('Erro: ' + err.message, true);
+  } finally {
+    btn.disabled = false; btn.textContent = editandoRegistroId ? 'Atualizar Produto' : 'Salvar no Catálogo';
+  }
+});
+
+// Adicionando variações ao editar ou criar via código de barras
+$('#biparCodigo').addEventListener('keypress', async (e) => {
+  if (e.key === 'Enter') {
+    const codigo = e.target.value.trim();
+    if (!codigo) return;
+    
+    e.target.disabled = true;
+    try {
+      const data = await api('/api/barras/buscar?codigo=' + encodeURIComponent(codigo));
+      editandoRegistroId = null; 
+      $('#regCodigo').value = codigo;
+      $('#regCodigo').readOnly = false;
+      $('#regNome').value = data.produto.nome || '';
+      $('#regMarca').value = data.produto.marca || data.produto.subcategoria || '';
+      $('#regPreco').value = ''; 
+      if (data.produto.preco) $('#regPreco').value = 'R$ ' + data.produto.preco;
+      
+      $('#containerVariacoesReg').innerHTML = '';
+      if (data.produto.variacoes) {
+        try { JSON.parse(data.produto.variacoes).forEach(v => adicionarLinhaVariacaoReg(v.nome, v.preco)); } catch(err){}
+      }
+
+      $('#modalRegistroTitulo').textContent = 'Confirmar Registro';
+      $('#btnSalvarReg').textContent = 'Salvar no Catálogo';
+      $('#modalRegistro').classList.add('show');
+      toast(data.origem === 'local' ? 'Encontrado no seu catálogo!' : 'Encontrado na API!');
+    } catch (err) {
+      editandoRegistroId = null;
+      $('#regCodigo').value = codigo;
+      $('#regCodigo').readOnly = false;
+      $('#regNome').value = ''; $('#regMarca').value = ''; $('#regPreco').value = '';
+      $('#containerVariacoesReg').innerHTML = '';
+      
+      $('#modalRegistroTitulo').textContent = 'Novo Registro';
+      $('#btnSalvarReg').textContent = 'Salvar no Catálogo';
+      $('#modalRegistro').classList.add('show');
+      toast('Novo produto. Digite as informações.', true);
+    } finally {
+      e.target.value = ''; e.target.disabled = false; e.target.focus();
+    }
+  }
+});
+
+window.editarRegistro = function(id) {
+  const r = registrosBarras.find(x => x.id === id);
+  if (!r) return;
+  
+  editandoRegistroId = id;
+  $('#regCodigo').value = r.codigo_barras;
+  $('#regCodigo').readOnly = true;
+  $('#regNome').value = r.nome;
+  $('#regMarca').value = r.marca || '';
+  $('#regPreco').value = r.preco ? 'R$ ' + r.preco : '';
+  
+  $('#containerVariacoesReg').innerHTML = '';
+  if (r.variacoes) {
+    try { JSON.parse(r.variacoes).forEach(v => adicionarLinhaVariacaoReg(v.nome, v.preco)); } catch(err){}
+  }
+  
+  $('#modalRegistroTitulo').textContent = 'Editar Registro';
+  $('#btnSalvarReg').textContent = 'Atualizar Produto';
+  $('#modalRegistro').classList.add('show');
+};
+
+// Forçando a tabela a abrir o modal ao clicar no botão "Editar"
+document.body.addEventListener('click', async (e) => {
+  if (e.target.closest('tr') && e.target.tagName === 'TD') {
+     // Se o usuário quiser clicar na linha para editar (opcional, mas já tem o botão X)
   }
 });
 
