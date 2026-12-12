@@ -133,11 +133,103 @@ export async function onRequest(context){
     if (rota === 'admin/comandas/fechar' && metodo === 'POST') return fecharComanda(context);
     if (rota === 'admin/comandas' && metodo === 'DELETE') return deletarComanda(context);
 
+    // ==========================================
+    // CHAT / ATENDIMENTO
+    // ==========================================
+    if (rota === 'chat' && metodo === 'GET') return listarMensagensCliente(context);
+    if (rota === 'chat' && metodo === 'POST') return enviarMensagemCliente(context);
+    
+    if (rota === 'admin/chat' && metodo === 'GET') return listarChatsAdmin(context);
+    if (rota === 'admin/chat/mensagens' && metodo === 'GET') return listarMensagensAdmin(context);
+    if (rota === 'admin/chat/responder' && metodo === 'POST') return responderMensagemAdmin(context);
+
     return erro('Rota não encontrada: ' + rota, 404);
   } catch (e){
     console.error('[api] erro:', e);
     return erro('Erro interno: ' + e.message, 500);
   }
+}
+
+/* ============================================================
+ * CHAT / ATENDIMENTO
+ * ============================================================ */
+async function listarMensagensCliente({ request, env }){
+  const url = new URL(request.url);
+  const sessao_id = url.searchParams.get('sessao_id');
+  if (!sessao_id) return erro('Sessão inválida');
+  
+  const { results } = await env.DB.prepare(
+    'SELECT * FROM chat_mensagens WHERE sessao_id = ? ORDER BY criado_em ASC'
+  ).bind(sessao_id).all();
+  
+  // Marca as mensagens do admin como lidas pelo cliente
+  await env.DB.prepare("UPDATE chat_mensagens SET lida = 1 WHERE sessao_id = ? AND remetente = 'admin'").bind(sessao_id).run();
+  
+  return json({ ok: true, mensagens: results });
+}
+
+async function enviarMensagemCliente({ request, env }){
+  const { sessao_id, cliente_nome, texto } = await request.json();
+  if (!sessao_id || !cliente_nome || !texto) return erro('Dados incompletos');
+  
+  await env.DB.prepare(
+    "INSERT INTO chat_mensagens (sessao_id, cliente_nome, remetente, texto, lida) VALUES (?, ?, 'cliente', ?, 0)"
+  ).bind(sessao_id, cliente_nome, texto).run();
+  
+  return json({ ok: true });
+}
+
+async function listarChatsAdmin({ request, env }){
+  const user = await autenticar(request, env);
+  if (!user) return erro('Não autenticado', 401);
+  
+  // Agrupa por cliente, pega a última mensagem e conta as não lidas
+  const { results } = await env.DB.prepare(`
+    SELECT sessao_id, cliente_nome, 
+           MAX(criado_em) as ultima_msg,
+           SUM(CASE WHEN remetente = 'cliente' AND lida = 0 THEN 1 ELSE 0 END) as nao_lidas
+    FROM chat_mensagens 
+    GROUP BY sessao_id 
+    ORDER BY ultima_msg DESC
+  `).all();
+  
+  return json({ ok: true, chats: results });
+}
+
+async function listarMensagensAdmin({ request, env }){
+  const user = await autenticar(request, env);
+  if (!user) return erro('Não autenticado', 401);
+  
+  const url = new URL(request.url);
+  const sessao_id = url.searchParams.get('sessao_id');
+  if (!sessao_id) return erro('Sessão não informada');
+  
+  const { results } = await env.DB.prepare(
+    'SELECT * FROM chat_mensagens WHERE sessao_id = ? ORDER BY criado_em ASC'
+  ).bind(sessao_id).all();
+  
+  // Marca mensagens do cliente como lidas pelo admin
+  await env.DB.prepare("UPDATE chat_mensagens SET lida = 1 WHERE sessao_id = ? AND remetente = 'cliente'").bind(sessao_id).run();
+  
+  return json({ ok: true, mensagens: results });
+}
+
+async function responderMensagemAdmin({ request, env }){
+  const user = await autenticar(request, env);
+  if (!user) return erro('Não autenticado', 401);
+  
+  const { sessao_id, texto } = await request.json();
+  if (!sessao_id || !texto) return erro('Dados incompletos');
+  
+  // Pega o nome do cliente da sessão pra salvar junto
+  const cliente = await env.DB.prepare('SELECT cliente_nome FROM chat_mensagens WHERE sessao_id = ? LIMIT 1').bind(sessao_id).first();
+  const nome = cliente ? cliente.cliente_nome : 'Cliente';
+  
+  await env.DB.prepare(
+    "INSERT INTO chat_mensagens (sessao_id, cliente_nome, remetente, texto, lida) VALUES (?, ?, 'admin', ?, 0)"
+  ).bind(sessao_id, nome, texto).run();
+  
+  return json({ ok: true });
 }
 
 /* ============================================================
