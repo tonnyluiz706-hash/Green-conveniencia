@@ -663,6 +663,11 @@ function toast(msg, erro = false){
   setTimeout(() => t.classList.remove('show'), 2800);
 }
 
+// FUNÇÃO DE DATA LOCAL DO BRASIL (Para o frontend)
+function getDataLocalStr() {
+    return new Date().toLocaleDateString('en-CA');
+}
+
 // Máscara de Moeda
 function aplicarMascaraMoeda(input) { input.value = input.value.replace(/[^0-9.,]/g, ''); }
 document.querySelectorAll('.mascara-moeda').forEach(input => {
@@ -692,6 +697,7 @@ function formatarMoedaExibir(valor) {
 function formatarHora(dataString) {
   if (!dataString) return '--:--';
   try {
+    // Adiciona o Z para dizer que é UTC, e o toLocaleTimeString converte para o fuso do navegador (GMT-3)
     const dataUtc = new Date(dataString.replace(' ', 'T') + 'Z');
     return dataUtc.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   } catch (e) { return '--:--'; }
@@ -1318,7 +1324,12 @@ function renderizarContasDias() {
 
   const agrupado = {};
   contas.forEach(c => {
-    let data = c.criado_em ? c.criado_em.split(' ')[0] : 'Sem data';
+    let data = 'Sem data';
+    if (c.criado_em) {
+        // Correção de fuso: pega a data de criação UTC e converte para a data LOCAL (GMT-3) do navegador
+        const d = new Date(c.criado_em.replace(' ', 'T') + 'Z');
+        data = d.toLocaleDateString('en-CA');
+    }
     if (data === 'Sem data') return;
     if (!agrupado[data]) agrupado[data] = [];
     agrupado[data].push(c);
@@ -1352,7 +1363,11 @@ function abrirDetalheContas(dataStr) {
   $('#contasListaDias').style.display = 'none';
   $('#contasDetalheDia').style.display = 'block';
 
-  const contasDoDia = contas.filter(c => (c.criado_em ? c.criado_em.split(' ')[0] : '') === dataStr);
+  const contasDoDia = contas.filter(c => {
+      if (!c.criado_em) return false;
+      const d = new Date(c.criado_em.replace(' ', 'T') + 'Z');
+      return d.toLocaleDateString('en-CA') === dataStr;
+  });
   const lista = $('#listaContas');
   
   if (contasDoDia.length === 0) {
@@ -1581,7 +1596,8 @@ async function fecharConta(pago) {
       body: JSON.stringify({ 
         comanda_id: contaAtual.id, 
         pago: pago, 
-        metodo_pagamento: $('#contaMetodoPagamento').value 
+        metodo_pagamento: $('#contaMetodoPagamento').value,
+        data: getDataLocalStr() // <-- Envia a data local do navegador
       }) 
     });
     
@@ -1636,7 +1652,7 @@ document.body.addEventListener('click', async (e) => {
 });
 
 $('#btnNovaCaderneta').addEventListener('click', () => {
-  $('#cadNome').value = ''; $('#cadValor').value = ''; $('#cadData').value = new Date().toISOString().split('T')[0]; $('#modalCaderneta').classList.add('show');
+  $('#cadNome').value = ''; $('#cadValor').value = ''; $('#cadData').value = getDataLocalStr(); $('#modalCaderneta').classList.add('show');
 });
 
 $('#formCaderneta').addEventListener('submit', async (e) => {
@@ -1789,7 +1805,6 @@ $('#biparCodigo').addEventListener('keypress', async (e) => {
 });
 
 window.editarRegistro = function(id) {
-  // CORREÇÃO AQUI: usando == em vez de === para comparar ID numérico com string
   const r = registrosBarras.find(x => x.id == id);
   if (!r) return;
   
