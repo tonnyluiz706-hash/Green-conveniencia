@@ -18,6 +18,13 @@ const buf2hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart
 function gerarToken(){ const b = new Uint8Array(32); crypto.getRandomValues(b); return buf2hex(b); }
 function gerarSalt(){ const b = new Uint8Array(16); crypto.getRandomValues(b); return buf2hex(b); }
 
+// Função para pegar a data no fuso do Brasil (UTC-3)
+function getDataBrasil() {
+    const agora = new Date();
+    const brasil = new Date(agora.getTime() - (3 * 60 * 60 * 1000));
+    return brasil.toISOString().split('T')[0];
+}
+
 async function hashSenha(senha, salt){
   const enc = new TextEncoder();
   const key = await crypto.subtle.importKey('raw', enc.encode(senha), 'PBKDF2', false, ['deriveBits']);
@@ -145,6 +152,13 @@ async function listarComandas({ request, env }){
   ).all();
   
   for (let c of comandas) {
+    // Ajusta a data de criação de UTC para GMT-3 (-3 horas) no retorno
+    if (c.criado_em) {
+      const date = new Date(c.criado_em.replace(' ', 'T') + 'Z');
+      date.setHours(date.getHours() - 3);
+      c.criado_em = date.toISOString().replace('T', ' ').slice(0, 19);
+    }
+
     const { results: itens } = await env.DB.prepare('SELECT * FROM comanda_itens WHERE comanda_id = ?').bind(c.id).all();
     
     c.itens = itens.map(i => ({
@@ -228,7 +242,8 @@ async function fecharComanda({ request, env }){
   if (itens.length === 0) return erro('Conta vazia');
   
   const total = itens.reduce((acc, item) => acc + (item.valor_unitario * item.quantidade), 0);
-  const dataStr = data || new Date().toISOString().split('T')[0];
+  // Fallback para data do Brasil caso o frontend não envie
+  const dataStr = data || getDataBrasil();
   
   if (pago) {
     await env.DB.prepare('INSERT INTO financeiro (data, valor, metodo_pagamento) VALUES (?, ?, ?)').bind(dataStr, total, metodo_pagamento || 'DIN.').run();
