@@ -141,6 +141,19 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
 .fin-add-form button { flex: 0 0 100px; height: 48px; padding: 0; display: flex; align-items: center; justify-content: center; font-size: 14px; margin: 0; }
 .fin-add-form .btn-primary { box-shadow: none; }
 
+/* ATENDIMENTO (CHAT) */
+.admin-chat-container { display: grid; grid-template-columns: 300px 1fr; gap: 20px; height: 65vh; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.admin-chat-list { border-right: 1px solid var(--line); overflow-y: auto; background: var(--surface-2); }
+.admin-chat-item { padding: 15px; border-bottom: 1px solid var(--line); cursor: pointer; transition: background .2s; }
+.admin-chat-item:hover { background: var(--surface-3); }
+.admin-chat-item.active { background: var(--surface-3); border-left: 3px solid var(--green); }
+.admin-chat-main { display: flex; flex-direction: column; }
+.admin-chat-header { padding: 15px 20px; border-bottom: 1px solid var(--line); background: var(--surface-2); font-weight: 800; display: none; }
+.admin-chat-messages { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 10px; }
+.admin-chat-input-area { padding: 15px; border-top: 1px solid var(--line); display: none; gap: 10px; background: var(--surface-2); }
+.admin-chat-input-area input { flex: 1; padding: 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: white; outline: none; }
+.admin-chat-input-area input:focus { border-color: var(--green); }
+
 /* MODAIS GERAIS */
 .modal-overlay{ position:fixed; inset:0; background:rgba(0,0,0,.85); backdrop-filter:blur(6px); z-index:100; display:none; overflow-y:auto; padding:24px; }
 .modal-overlay.show{ display:block; }
@@ -188,6 +201,8 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
   .container{ padding:20px 16px 40px; }
   .fin-add-form { flex-direction: column; align-items: stretch; }
   .fin-add-form select, .fin-add-form button { flex: 1; width: 100%; }
+  .admin-chat-container { grid-template-columns: 1fr; }
+  .admin-chat-list { display: none; } /* No mobile, seria ideal esconder a lista e mostrar só o chat ao clicar, mas faremos simples por agora */
 }
 </style>
 </head>
@@ -227,6 +242,7 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
     <button data-tab="financeiro">Financeiro</button>
     <button data-tab="contas">Contas (Consumo)</button>
     <button data-tab="caderneta">Caderneta (Fiado)</button>
+    <button data-tab="atendimento">Atendimento</button>
     <button data-tab="config">Configurações</button>
   </div>
 
@@ -412,6 +428,34 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
         <button class="btn-new" id="btnNovaCaderneta">+ Nova Anotação Direta</button>
       </div>
       <div id="caderneta-view-clientes" class="grid-produtos"></div>
+    </div>
+
+    <!-- ABA ATENDIMENTO (CHAT) -->
+    <div class="tab-content" id="tab-atendimento">
+      <div class="toolbar"><h2>Atendimento ao Cliente</h2></div>
+      
+      <div class="admin-chat-container">
+        <!-- Lista de Conversas -->
+        <div class="admin-chat-list" id="adminChatList">
+          <!-- Injetado via JS -->
+        </div>
+
+        <!-- Área do Chat -->
+        <div class="admin-chat-main">
+          <div class="admin-chat-header" id="adminChatHeader">
+            Conversando com <span id="adminChatNome" style="color:var(--green); margin-left:5px;"></span>
+          </div>
+          
+          <div class="admin-chat-messages" id="adminChatMessages">
+            <div style="text-align:center; color:var(--muted); margin-top:40px;">Selecione uma conversa ao lado para visualizar as mensagens.</div>
+          </div>
+          
+          <div class="admin-chat-input-area" id="adminChatInputArea">
+            <input type="text" id="adminChatInput" placeholder="Digite sua resposta..." autocomplete="off">
+            <button id="adminChatSend" class="btn-primary" style="width:auto; padding:0 20px;">Enviar</button>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- ABA CONFIGURAÇÕES -->
@@ -654,6 +698,10 @@ let contaDataAtual = '';
 // Caderneta
 let cadernetaDados = [];
 
+// Chat
+let adminChatSessaoAtual = null;
+let adminChatPolling = null;
+
 const $ = sel => document.querySelector(sel);
 
 function toast(msg, erro = false){
@@ -697,7 +745,6 @@ function formatarMoedaExibir(valor) {
 function formatarHora(dataString) {
   if (!dataString) return '--:--';
   try {
-    // Adiciona o Z para dizer que é UTC, e o toLocaleTimeString converte para o fuso do navegador (GMT-3)
     const dataUtc = new Date(dataString.replace(' ', 'T') + 'Z');
     return dataUtc.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   } catch (e) { return '--:--'; }
@@ -816,6 +863,13 @@ document.querySelectorAll('.nav-tabs button').forEach(btn => {
     if (btn.dataset.tab === 'financeiro') voltarMenuFin();
     if (btn.dataset.tab === 'contas') carregarContas();
     if (btn.dataset.tab === 'caderneta') carregarCaderneta();
+    if (btn.dataset.tab === 'atendimento') carregarListaChats();
+
+    // Limpa o polling do chat se sair da aba
+    if (btn.dataset.tab !== 'atendimento' && adminChatPolling) {
+        clearInterval(adminChatPolling);
+        adminChatPolling = null;
+    }
   });
 });
 
@@ -1658,6 +1712,87 @@ $('#btnNovaCaderneta').addEventListener('click', () => {
 $('#formCaderneta').addEventListener('submit', async (e) => {
   e.preventDefault(); const btn = e.target.querySelector('button'); btn.disabled = true;
   try { await api('/api/admin/caderneta', { method: 'POST', body: JSON.stringify({ cliente_nome: $('#cadNome').value, data: $('#cadData').value, valor: $('#cadValor').value }) }); toast('Anotação salva!'); $('#modalCaderneta').classList.remove('show'); await carregarCaderneta(); } catch (err) { toast(err.message, true); } finally { btn.disabled = false; }
+});
+
+/* ============================ ATENDIMENTO / CHAT ============================ */
+async function carregarListaChats() {
+  try {
+    const data = await api('/api/admin/chat');
+    const container = $('#adminChatList');
+    
+    if (data.chats.length === 0) {
+      container.innerHTML = '<div style="text-align:center; color:var(--muted); padding:20px; font-size:13px;">Nenhuma mensagem ainda.</div>';
+      return;
+    }
+
+    container.innerHTML = data.chats.map(c => `
+      <div class="admin-chat-item ${adminChatSessaoAtual === c.sessao_id ? 'active' : ''}" data-sessao="${c.sessao_id}">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+          <b style="font-size:14px; text-transform:capitalize;">${c.cliente_nome}</b>
+          ${c.nao_lidas > 0 ? `<span style="background:var(--green); color:#001a09; font-size:10px; font-weight:900; padding:2px 6px; border-radius:10px;">${c.nao_lidas}</span>` : ''}
+        </div>
+        <div style="font-size:11px; color:var(--muted);">${formatarHora(c.ultima_msg)}</div>
+      </div>
+    `).join('');
+
+    container.querySelectorAll('.admin-chat-item').forEach(el => {
+      el.addEventListener('click', () => abrirChatAdmin(el.dataset.sessao));
+    });
+  } catch (err) { console.error('Erro ao listar chats', err); }
+}
+
+async function abrirChatAdmin(sessao_id) {
+  adminChatSessaoAtual = sessao_id;
+  carregarListaChats(); // Atualiza a classe 'active'
+  
+  $('#adminChatHeader').style.display = 'block';
+  $('#adminChatInputArea').style.display = 'flex';
+  
+  const nomeCliente = document.querySelector(`[data-sessao="${sessao_id}"] b`).textContent;
+  $('#adminChatNome').textContent = nomeCliente;
+  
+  await carregarMensagensAdmin();
+  
+  if (adminChatPolling) clearInterval(adminChatPolling);
+  adminChatPolling = setInterval(carregarMensagensAdmin, 5000);
+}
+
+async function carregarMensagensAdmin() {
+  if (!adminChatSessaoAtual) return;
+  try {
+    const data = await api(`/api/admin/chat/mensagens?sessao_id=${adminChatSessaoAtual}`);
+    const container = $('#adminChatMessages');
+    
+    container.innerHTML = data.mensagens.map(msg => {
+      const isAdmin = msg.remetente === 'admin';
+      return `
+        <div style="max-width:80%; padding:10px 14px; border-radius:12px; font-size:14px; line-height:1.4; align-self:${isAdmin ? 'flex-end' : 'flex-start'}; background:${isAdmin ? 'var(--green)' : 'var(--surface-2)'}; color:${isAdmin ? '#001a09' : 'var(--txt)'}; border-bottom-${isAdmin ? 'right' : 'left'}-radius:2px; border:${isAdmin ? 'none' : '1px solid var(--line)'};">
+          <div style="font-size:10px; margin-bottom:4px; opacity:0.7;">${isAdmin ? 'Você' : msg.cliente_nome}</div>
+          ${msg.texto}
+        </div>
+      `;
+    }).join('');
+    
+    container.scrollTop = container.scrollHeight;
+  } catch (err) { console.error(err); }
+}
+
+$('#adminChatSend').addEventListener('click', async () => {
+  const texto = $('#adminChatInput').value.trim();
+  if (!texto || !adminChatSessaoAtual) return;
+  
+  $('#adminChatInput').value = '';
+  try {
+    await api('/api/admin/chat/responder', {
+      method: 'POST',
+      body: JSON.stringify({ sessao_id: adminChatSessaoAtual, texto })
+    });
+    carregarMensagensAdmin();
+  } catch (err) { toast(err.message, true); }
+});
+
+$('#adminChatInput').addEventListener('keypress', (e) => {
+  if (e.key === 'Enter') $('#adminChatSend').click();
 });
 
 /* ============================ CONFIGS E STATUS ============================ */
