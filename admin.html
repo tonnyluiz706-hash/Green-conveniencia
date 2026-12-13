@@ -202,7 +202,7 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
   .fin-add-form { flex-direction: column; align-items: stretch; }
   .fin-add-form select, .fin-add-form button { flex: 1; width: 100%; }
   .admin-chat-container { grid-template-columns: 1fr; }
-  .admin-chat-list { display: none; } /* No mobile, seria ideal esconder a lista e mostrar só o chat ao clicar, mas faremos simples por agora */
+  .admin-chat-list { display: none; }
 }
 </style>
 </head>
@@ -605,7 +605,7 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
   </div>
 </div>
 
-<!-- MODAL DE DETALHES DA CONTA -->
+<!-- MODAL DE DETALHES DA CONTA (CONSUMO) -->
 <div class="modal-overlay" id="modalConta">
   <div class="modal-box" style="max-width:750px;">
     <div class="modal-head">
@@ -664,6 +664,24 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
         <button type="submit" class="btn-primary">Anotar</button>
       </div>
     </form>
+  </div>
+</div>
+
+<!-- NOVO: MODAL DE HISTÓRICO DO DEVEDOR -->
+<div class="modal-overlay" id="modalDetalhesDevedor">
+  <div class="modal-box" style="max-width:650px;">
+    <div class="modal-head">
+      <h3 id="detalhesDevedorNome">Histórico do Cliente</h3>
+      <button class="close" data-close="modalDetalhesDevedor">×</button>
+    </div>
+    <div class="modal-body">
+      <div id="detalhesDevedorLista" style="display:flex; flex-direction:column; gap:15px;">
+        <!-- Injetado via JS -->
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn-cancel" data-close="modalDetalhesDevedor">Fechar</button>
+    </div>
   </div>
 </div>
 
@@ -865,7 +883,6 @@ document.querySelectorAll('.nav-tabs button').forEach(btn => {
     if (btn.dataset.tab === 'caderneta') carregarCaderneta();
     if (btn.dataset.tab === 'atendimento') carregarListaChats();
 
-    // Limpa o polling do chat se sair da aba
     if (btn.dataset.tab !== 'atendimento' && adminChatPolling) {
         clearInterval(adminChatPolling);
         adminChatPolling = null;
@@ -1380,7 +1397,6 @@ function renderizarContasDias() {
   contas.forEach(c => {
     let data = 'Sem data';
     if (c.criado_em) {
-        // Correção de fuso: pega a data de criação UTC e converte para a data LOCAL (GMT-3) do navegador
         const d = new Date(c.criado_em.replace(' ', 'T') + 'Z');
         data = d.toLocaleDateString('en-CA');
     }
@@ -1651,7 +1667,7 @@ async function fecharConta(pago) {
         comanda_id: contaAtual.id, 
         pago: pago, 
         metodo_pagamento: $('#contaMetodoPagamento').value,
-        data: getDataLocalStr() // <-- Envia a data local do navegador
+        data: getDataLocalStr() 
       }) 
     });
     
@@ -1678,32 +1694,103 @@ function getCorDevedor(valor) {
 function renderizarCaderneta() {
   const container = document.getElementById('caderneta-view-clientes'); document.getElementById('cadernetaContador').textContent = `${cadernetaDados.length} devedores`;
   if (cadernetaDados.length === 0) { container.innerHTML = '<div style="grid-column: 1/-1; text-align:center; color:var(--muted); padding:40px;">Nenhuma dívida pendente.</div>'; return; }
+  
   const agrupado = {};
-  cadernetaDados.forEach(item => { const nome = item.cliente_nome; if (!agrupado[nome]) agrupado[nome] = { nome, total: 0 }; agrupado[nome].total += (item.valor || 0); });
+  cadernetaDados.forEach(item => { 
+    const nomeOriginal = item.cliente_nome ? item.cliente_nome.trim() : 'Sem Nome';
+    const chave = nomeOriginal.toLowerCase(); 
+    
+    if (!agrupado[chave]) agrupado[chave] = { nome: nomeOriginal, total: 0 }; 
+    agrupado[chave].total += (item.valor || 0); 
+  });
   
   container.innerHTML = Object.values(agrupado).map(c => {
     const styleCor = getCorDevedor(c.total);
     
     return `
-      <div style="background:var(--surface); border:1px solid ${styleCor.border}; border-radius:12px; padding:20px; display:flex; flex-direction:column; gap:12px;">
-        <div style="display:flex; justify-content:space-between; align-items:flex-start;">
-          <div>
-            <h3 style="font-size:18px; font-weight:800; color:var(--txt); text-transform:capitalize;">${c.nome}</h3>
+      <div class="card-prod" style="border-color:${styleCor.border}; cursor:pointer;" onclick="abrirDetalhesDevedor('${c.nome}')">
+        <div class="info" style="padding:20px; display:flex; flex-direction:column; gap:12px;">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+            <div>
+              <h3 style="font-size:18px; font-weight:800; color:var(--txt); text-transform:capitalize;">${c.nome}</h3>
+            </div>
+            <div style="font-size:22px; font-weight:900; color:${styleCor.cor};">${formatarMoedaExibir(c.total)}</div>
           </div>
-          <div style="font-size:22px; font-weight:900; color:${styleCor.cor};">${formatarMoedaExibir(c.total)}</div>
+          <button class="btn-quitar" data-nome="${c.nome}" onclick="event.stopPropagation(); quitarTudoCliente('${c.nome}')" style="width:100%; padding:10px; background:${styleCor.bg}; color:${styleCor.cor}; border:1px solid ${styleCor.border}; border-radius:8px; font-weight:700;">OK (Quitar Tudo)</button>
         </div>
-        <button class="btn-quitar" data-nome="${c.nome}" style="width:100%; padding:10px; background:${styleCor.bg}; color:${styleCor.cor}; border:1px solid ${styleCor.border}; border-radius:8px; font-weight:700;">OK (Quitar Tudo)</button>
       </div>
     `;
   }).join('');
 }
-document.body.addEventListener('click', async (e) => {
-  if (e.target.matches('.btn-quitar')) {
-    const nome = e.target.dataset.nome;
-    if (!confirm(`Quitar TODAS as dívidas de ${nome}?`)) return;
-    try { await api('/api/admin/caderneta/cliente?nome=' + encodeURIComponent(nome), { method: 'DELETE' }); toast('Cliente quitado!'); await carregarCaderneta(); } catch (err) { toast(err.message, true); }
+
+window.quitarTudoCliente = async function(nome) {
+  if (!confirm(`Quitar TODAS as dívidas de ${nome}?`)) return;
+  try { await api('/api/admin/caderneta/cliente?nome=' + encodeURIComponent(nome), { method: 'DELETE' }); toast('Cliente quitado!'); await carregarCaderneta(); } catch (err) { toast(err.message, true); }
+};
+
+window.abrirDetalhesDevedor = async function(nome) {
+  $('#detalhesDevedorNome').textContent = `Histórico de ${nome}`;
+  const lista = $('#detalhesDevedorLista');
+  lista.innerHTML = '<div style="text-align:center; padding:20px;">Carregando histórico...</div>';
+  $('#modalDetalhesDevedor').classList.add('show');
+
+  try {
+    const data = await api(`/api/admin/caderneta/detalhes?nome=${encodeURIComponent(nome)}`);
+    const registros = data.registros || [];
+
+    if (registros.length === 0) {
+      lista.innerHTML = '<div style="text-align:center; color:var(--muted);">Nenhum registro encontrado.</div>';
+      return;
+    }
+
+    lista.innerHTML = registros.map(r => {
+      const partes = r.data.split('-');
+      const dataFormatada = `${partes[2]}/${partes[1]}/${partes[0]}`;
+
+      let itensHTML = '';
+      if (r.itens && r.itens.length > 0) {
+        itensHTML = `
+          <div style="margin-top:10px; border-top:1px dashed var(--line); padding-top:10px;">
+            <table style="width:100%; border-collapse:collapse; font-size:13px;">
+              <thead><tr style="color:var(--muted); text-align:left;"><th>Item</th><th>Qtd</th><th>Preço</th></tr></thead>
+              <tbody>
+                ${r.itens.map(i => `<tr><td style="padding:4px 0;">${i.descricao}</td><td style="padding:4px 0; text-align:center;">${i.quantidade}</td><td style="padding:4px 0; text-align:right;">${formatarMoedaExibir(i.valor_unitario)}</td></tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      } else {
+        itensHTML = `<div style="margin-top:10px; font-size:12px; color:var(--muted);">Itens não detalhados (anotação manual).</div>`;
+      }
+
+      return `
+        <div style="background:var(--surface-2); border:1px solid var(--line); border-radius:10px; padding:15px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div>
+              <strong style="font-size:15px; color:var(--txt);">${dataFormatada}</strong>
+              <div style="font-size:12px; color:var(--green); font-weight:800; margin-top:2px;">Total do dia: ${formatarMoedaExibir(r.valor)}</div>
+            </div>
+            <button class="btn-ghost" onclick="quitarDia(${r.id})" style="color:var(--red); border-color:rgba(230,57,70,.3); padding:6px 12px; font-size:12px;">Quitar Dia</button>
+          </div>
+          ${itensHTML}
+        </div>
+      `;
+    }).join('');
+
+  } catch (err) {
+    lista.innerHTML = `<div style="text-align:center; color:var(--red);">Erro ao carregar: ${err.message}</div>`;
   }
-});
+};
+
+window.quitarDia = async function(id) {
+  if (!confirm('Marcar este dia como pago?')) return;
+  try {
+    await api('/api/admin/caderneta?id=' + id, { method: 'DELETE' });
+    toast('Dia quitado!');
+    $('#modalDetalhesDevedor').classList.remove('show');
+    await carregarCaderneta();
+  } catch (err) { toast(err.message, true); }
+};
 
 $('#btnNovaCaderneta').addEventListener('click', () => {
   $('#cadNome').value = ''; $('#cadValor').value = ''; $('#cadData').value = getDataLocalStr(); $('#modalCaderneta').classList.add('show');
@@ -1743,7 +1830,7 @@ async function carregarListaChats() {
 
 async function abrirChatAdmin(sessao_id) {
   adminChatSessaoAtual = sessao_id;
-  carregarListaChats(); // Atualiza a classe 'active'
+  carregarListaChats(); 
   
   $('#adminChatHeader').style.display = 'block';
   $('#adminChatInputArea').style.display = 'flex';
