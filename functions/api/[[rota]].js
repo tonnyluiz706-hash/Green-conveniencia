@@ -119,6 +119,7 @@ export async function onRequest(context){
     // CADERNETA (FIADO)
     // ==========================================
     if (rota === 'admin/caderneta' && metodo === 'GET') return listarCaderneta(context);
+    if (rota === 'admin/caderneta/detalhes' && metodo === 'GET') return detalhesCaderneta(context);
     if (rota === 'admin/caderneta' && metodo === 'POST') return criarCaderneta(context);
     if (rota === 'admin/caderneta' && metodo === 'DELETE') return deletarCaderneta(context);
     if (rota === 'admin/caderneta/cliente' && metodo === 'DELETE') return deletarClienteCaderneta(context);
@@ -162,7 +163,6 @@ async function listarMensagensCliente({ request, env }){
     'SELECT * FROM chat_mensagens WHERE sessao_id = ? ORDER BY criado_em ASC'
   ).bind(sessao_id).all();
   
-  // Marca as mensagens do admin como lidas pelo cliente
   await env.DB.prepare("UPDATE chat_mensagens SET lida = 1 WHERE sessao_id = ? AND remetente = 'admin'").bind(sessao_id).run();
   
   return json({ ok: true, mensagens: results });
@@ -183,7 +183,6 @@ async function listarChatsAdmin({ request, env }){
   const user = await autenticar(request, env);
   if (!user) return erro('Não autenticado', 401);
   
-  // Agrupa por cliente, pega a última mensagem e conta as não lidas
   const { results } = await env.DB.prepare(`
     SELECT sessao_id, cliente_nome, 
            MAX(criado_em) as ultima_msg,
@@ -208,7 +207,6 @@ async function listarMensagensAdmin({ request, env }){
     'SELECT * FROM chat_mensagens WHERE sessao_id = ? ORDER BY criado_em ASC'
   ).bind(sessao_id).all();
   
-  // Marca mensagens do cliente como lidas pelo admin
   await env.DB.prepare("UPDATE chat_mensagens SET lida = 1 WHERE sessao_id = ? AND remetente = 'cliente'").bind(sessao_id).run();
   
   return json({ ok: true, mensagens: results });
@@ -221,7 +219,6 @@ async function responderMensagemAdmin({ request, env }){
   const { sessao_id, texto } = await request.json();
   if (!sessao_id || !texto) return erro('Dados incompletos');
   
-  // Pega o nome do cliente da sessão pra salvar junto
   const cliente = await env.DB.prepare('SELECT cliente_nome FROM chat_mensagens WHERE sessao_id = ? LIMIT 1').bind(sessao_id).first();
   const nome = cliente ? cliente.cliente_nome : 'Cliente';
   
@@ -244,7 +241,6 @@ async function listarComandas({ request, env }){
   ).all();
   
   for (let c of comandas) {
-    // Ajusta a data de criação de UTC para GMT-3 (-3 horas) no retorno
     if (c.criado_em) {
       const date = new Date(c.criado_em.replace(' ', 'T') + 'Z');
       date.setHours(date.getHours() - 3);
@@ -334,7 +330,6 @@ async function fecharComanda({ request, env }){
   if (itens.length === 0) return erro('Conta vazia');
   
   const total = itens.reduce((acc, item) => acc + (item.valor_unitario * item.quantidade), 0);
-  // Fallback para data do Brasil caso o frontend não envie
   const dataStr = data || getDataBrasil();
   
   if (pago) {
@@ -344,13 +339,23 @@ async function fecharComanda({ request, env }){
       'SELECT id, valor FROM caderneta WHERE cliente_nome = ? COLLATE NOCASE'
     ).bind(comanda.cliente_nome).first();
 
+    let cadernetaId;
     if (existing) {
       const novoValor = (existing.valor || 0) + total;
       await env.DB.prepare('UPDATE caderneta SET valor = ?, data = ? WHERE id = ?')
         .bind(novoValor, dataStr, existing.id).run();
+      cadernetaId = existing.id;
     } else {
-      await env.DB.prepare('INSERT INTO caderneta (cliente_nome, valor, data) VALUES (?, ?, ?)')
+      const result = await env.DB.prepare('INSERT INTO caderneta (cliente_nome, valor, data) VALUES (?, ?, ?)')
         .bind(comanda.cliente_nome, total, dataStr).run();
+      cadernetaId = result.meta.last_row_id;
+    }
+
+    // SALVA OS ITENS NA NOVA TABELA CADERNETA_ITENS
+    for (let item of itens) {
+      await env.DB.prepare(
+        'INSERT INTO caderneta_itens (caderneta_id, descricao, quantidade, valor_unitario) VALUES (?, ?, ?, ?)'
+      ).bind(cadernetaId, item.descricao, item.quantidade, item.valor_unitario).run();
     }
   }
   
@@ -383,6 +388,28 @@ async function listarCaderneta({ request, env }){
   ).all();
   
   return json({ ok: true, caderneta: results });
+}
+
+async function detalhesCaderneta({ request, env }){
+  const user = await autenticar(request, env);
+  if (!user) return erro('Não autenticado', 401);
+  
+  const url = new URL(request.url);
+  const nome = url.searchParams.get('nome');
+  if (!nome) return erro('Nome não informado');
+
+  const { results: registros } = await env.DB.prepare(
+    'SELECT * FROM caderneta WHERE cliente_nome = ? COLLATE NOCASE ORDER BY data DESC'
+  ).bind(nome).all();
+
+  for (let r of registros) {
+    const { results: itens } = await env.DB.prepare(
+      'SELECT * FROM caderneta_itens WHERE caderneta_id = ?'
+    ).bind(r.id).all();
+    r.itens = itens;
+  }
+
+  return json({ ok: true, registros });
 }
 
 async function criarCaderneta({ request, env }){
@@ -421,6 +448,7 @@ async function deletarCaderneta({ request, env }){
   const id = new URL(request.url).searchParams.get('id');
   if (!id) return erro('ID obrigatório');
   
+  await env.DB.prepare('DELETE FROM caderneta_itens WHERE caderneta_id = ?').bind(id).run();
   await env.DB.prepare('DELETE FROM caderneta WHERE id = ?').bind(id).run();
   return json({ ok: true });
 }
@@ -431,6 +459,12 @@ async function deletarClienteCaderneta({ request, env }){
   
   const nome = new URL(request.url).searchParams.get('nome');
   if (!nome) return erro('Nome do cliente obrigatório');
+  
+  // Deleta os itens de todas as contas desse cliente
+  const { results: regs } = await env.DB.prepare('SELECT id FROM caderneta WHERE cliente_nome = ? COLLATE NOCASE').bind(nome).all();
+  for (let r of regs) {
+    await env.DB.prepare('DELETE FROM caderneta_itens WHERE caderneta_id = ?').bind(r.id).run();
+  }
   
   await env.DB.prepare('DELETE FROM caderneta WHERE cliente_nome = ? COLLATE NOCASE').bind(nome).run();
   return json({ ok: true });
