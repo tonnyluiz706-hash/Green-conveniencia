@@ -435,12 +435,8 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
       <div class="toolbar"><h2>Atendimento ao Cliente</h2></div>
       
       <div class="admin-chat-container">
-        <!-- Lista de Conversas -->
-        <div class="admin-chat-list" id="adminChatList">
-          <!-- Injetado via JS -->
-        </div>
+        <div class="admin-chat-list" id="adminChatList"></div>
 
-        <!-- Área do Chat -->
         <div class="admin-chat-main">
           <div class="admin-chat-header" id="adminChatHeader">
             Conversando com <span id="adminChatNome" style="color:var(--green); margin-left:5px;"></span>
@@ -667,7 +663,7 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
   </div>
 </div>
 
-<!-- NOVO: MODAL DE HISTÓRICO DO DEVEDOR -->
+<!-- MODAL DE HISTÓRICO DO DEVEDOR -->
 <div class="modal-overlay" id="modalDetalhesDevedor">
   <div class="modal-box" style="max-width:650px;">
     <div class="modal-head">
@@ -675,9 +671,7 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
       <button class="close" data-close="modalDetalhesDevedor">×</button>
     </div>
     <div class="modal-body">
-      <div id="detalhesDevedorLista" style="display:flex; flex-direction:column; gap:15px;">
-        <!-- Injetado via JS -->
-      </div>
+      <div id="detalhesDevedorLista" style="display:flex; flex-direction:column; gap:15px;"></div>
     </div>
     <div class="modal-foot">
       <button type="button" class="btn-cancel" data-close="modalDetalhesDevedor">Fechar</button>
@@ -689,9 +683,7 @@ header.admin .user{ font-size:12.5px; color:var(--muted); margin-right:8px; }
 <div class="modal-overlay" id="modalVariacaoPdv">
   <div class="modal-box" style="max-width:400px;">
     <div class="modal-head"><h3>Escolha a Opção</h3><button class="close" data-close="modalVariacaoPdv">×</button></div>
-    <div class="modal-body" id="listaVariacoesPdv" style="display:flex; flex-direction:column; gap:10px;">
-      <!-- Botões injetados via JS -->
-    </div>
+    <div class="modal-body" id="listaVariacoesPdv" style="display:flex; flex-direction:column; gap:10px;"></div>
   </div>
 </div>
 
@@ -729,12 +721,10 @@ function toast(msg, erro = false){
   setTimeout(() => t.classList.remove('show'), 2800);
 }
 
-// FUNÇÃO DE DATA LOCAL DO BRASIL (Para o frontend)
 function getDataLocalStr() {
     return new Date().toLocaleDateString('en-CA');
 }
 
-// Máscara de Moeda
 function aplicarMascaraMoeda(input) { input.value = input.value.replace(/[^0-9.,]/g, ''); }
 document.querySelectorAll('.mascara-moeda').forEach(input => {
   input.addEventListener('input', () => aplicarMascaraMoeda(input));
@@ -777,7 +767,6 @@ async function api(path, opts = {}){
   return data;
 }
 
-// FECHAR MODAIS (Event Delegation)
 document.body.addEventListener('click', (e) => {
   if (e.target.matches('[data-close]')) {
     const modalId = e.target.dataset.close;
@@ -785,7 +774,6 @@ document.body.addEventListener('click', (e) => {
   }
 });
 
-// ATALHOS DE TECLADO PARA VARIAÇÃO
 document.addEventListener('keydown', (e) => {
   if ($('#modalVariacaoPdv').classList.contains('show')) {
     if (e.key >= '1' && e.key <= '9') {
@@ -867,7 +855,6 @@ async function abrirDashboard(){
   }
 }
 
-// NAVEGAÇÃO DAS ABAS
 document.querySelectorAll('.nav-tabs button').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('.nav-tabs button').forEach(b => b.classList.remove('active'));
@@ -1692,7 +1679,8 @@ function getCorDevedor(valor) {
   return { cor: 'var(--red)', bg: 'var(--red-soft)', border: 'rgba(230, 57, 70, 0.35)' };
 }
 function renderizarCaderneta() {
-  const container = document.getElementById('caderneta-view-clientes'); document.getElementById('cadernetaContador').textContent = `${cadernetaDados.length} devedores`;
+  const container = document.getElementById('caderneta-view-clientes'); 
+  document.getElementById('cadernetaContador').textContent = `${cadernetaDados.length} devedores`;
   if (cadernetaDados.length === 0) { container.innerHTML = '<div style="grid-column: 1/-1; text-align:center; color:var(--muted); padding:40px;">Nenhuma dívida pendente.</div>'; return; }
   
   const agrupado = {};
@@ -1706,9 +1694,10 @@ function renderizarCaderneta() {
   
   container.innerHTML = Object.values(agrupado).map(c => {
     const styleCor = getCorDevedor(c.total);
+    const nomeEscapado = c.nome.replace(/'/g, "\\'");
     
     return `
-      <div class="card-prod" style="border-color:${styleCor.border}; cursor:pointer;" onclick="abrirDetalhesDevedor('${c.nome}')">
+      <div class="card-prod" style="border-color:${styleCor.border}; cursor:pointer;" onclick="abrirDetalhesDevedor('${nomeEscapado}')">
         <div class="info" style="padding:20px; display:flex; flex-direction:column; gap:12px;">
           <div style="display:flex; justify-content:space-between; align-items:flex-start;">
             <div>
@@ -1716,7 +1705,7 @@ function renderizarCaderneta() {
             </div>
             <div style="font-size:22px; font-weight:900; color:${styleCor.cor};">${formatarMoedaExibir(c.total)}</div>
           </div>
-          <button class="btn-quitar" data-nome="${c.nome}" onclick="event.stopPropagation(); quitarTudoCliente('${c.nome}')" style="width:100%; padding:10px; background:${styleCor.bg}; color:${styleCor.cor}; border:1px solid ${styleCor.border}; border-radius:8px; font-weight:700;">OK (Quitar Tudo)</button>
+          <button class="btn-quitar" data-nome="${c.nome}" onclick="event.stopPropagation(); quitarTudoCliente('${nomeEscapado}')" style="width:100%; padding:10px; background:${styleCor.bg}; color:${styleCor.cor}; border:1px solid ${styleCor.border}; border-radius:8px; font-weight:700;">OK (Quitar Tudo)</button>
         </div>
       </div>
     `;
@@ -1735,7 +1724,7 @@ window.abrirDetalhesDevedor = async function(nome) {
   $('#modalDetalhesDevedor').classList.add('show');
 
   try {
-    const data = await api(`/api/admin/caderneta/detalhes?nome=${encodeURIComponent(nome)}`);
+    const data = await api(`/api/admin/caderneta/detalhes?nome=${encodeURIComponent(nome.trim())}`);
     const registros = data.registros || [];
 
     if (registros.length === 0) {
@@ -1750,29 +1739,33 @@ window.abrirDetalhesDevedor = async function(nome) {
       let itensHTML = '';
       if (r.itens && r.itens.length > 0) {
         itensHTML = `
-          <div style="margin-top:10px; border-top:1px dashed var(--line); padding-top:10px;">
-            <table style="width:100%; border-collapse:collapse; font-size:13px;">
-              <thead><tr style="color:var(--muted); text-align:left;"><th>Item</th><th>Qtd</th><th>Preço</th></tr></thead>
-              <tbody>
-                ${r.itens.map(i => `<tr><td style="padding:4px 0;">${i.descricao}</td><td style="padding:4px 0; text-align:center;">${i.quantidade}</td><td style="padding:4px 0; text-align:right;">${formatarMoedaExibir(i.valor_unitario)}</td></tr>`).join('')}
-              </tbody>
-            </table>
-          </div>
+          <table style="width:100%; border-collapse:collapse; font-size:13px;">
+            <thead><tr style="color:var(--muted); text-align:left;"><th>Item</th><th style="text-align:center;">Qtd</th><th style="text-align:right;">Preço Un.</th><th style="text-align:right;">Subtotal</th></tr></thead>
+            <tbody>
+              ${r.itens.map(i => `<tr><td style="padding:4px 0;">${i.descricao}</td><td style="padding:4px 0; text-align:center;">${i.quantidade}</td><td style="padding:4px 0; text-align:right;">${formatarMoedaExibir(i.valor_unitario)}</td><td style="padding:4px 0; text-align:right;">${formatarMoedaExibir(i.quantidade * i.valor_unitario)}</td></tr>`).join('')}
+            </tbody>
+          </table>
         `;
       } else {
-        itensHTML = `<div style="margin-top:10px; font-size:12px; color:var(--muted);">Itens não detalhados (anotação manual).</div>`;
+        itensHTML = `<div style="font-size:12px; color:var(--muted);">Itens não detalhados (anotação manual ou registro antigo).</div>`;
       }
 
       return `
         <div style="background:var(--surface-2); border:1px solid var(--line); border-radius:10px; padding:15px;">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div style="display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="toggleItensDia(${r.id})">
             <div>
               <strong style="font-size:15px; color:var(--txt);">${dataFormatada}</strong>
               <div style="font-size:12px; color:var(--green); font-weight:800; margin-top:2px;">Total do dia: ${formatarMoedaExibir(r.valor)}</div>
+              <div style="font-size:11px; color:var(--muted); margin-top:2px;">Clique no dia para ver o que pegou</div>
             </div>
-            <button class="btn-ghost" onclick="quitarDia(${r.id})" style="color:var(--red); border-color:rgba(230,57,70,.3); padding:6px 12px; font-size:12px;">Quitar Dia</button>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <button class="btn-ghost" onclick="event.stopPropagation(); quitarDia(${r.id})" style="color:var(--red); border-color:rgba(230,57,70,.3); padding:6px 12px; font-size:12px;">Quitar Dia</button>
+              <span style="color:var(--muted); font-size:14px;">▼</span>
+            </div>
           </div>
-          ${itensHTML}
+          <div id="itens-dia-${r.id}" style="display:none; margin-top:10px; border-top:1px dashed var(--line); padding-top:10px;">
+            ${itensHTML}
+          </div>
         </div>
       `;
     }).join('');
@@ -1780,6 +1773,11 @@ window.abrirDetalhesDevedor = async function(nome) {
   } catch (err) {
     lista.innerHTML = `<div style="text-align:center; color:var(--red);">Erro ao carregar: ${err.message}</div>`;
   }
+};
+
+window.toggleItensDia = function(id) {
+  const el = document.getElementById(`itens-dia-${id}`);
+  if (el) el.style.display = el.style.display === 'none' ? 'block' : 'none';
 };
 
 window.quitarDia = async function(id) {
