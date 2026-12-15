@@ -331,27 +331,17 @@ async function fecharComanda({ request, env }){
   
   const total = itens.reduce((acc, item) => acc + (item.valor_unitario * item.quantidade), 0);
   const dataStr = data || getDataBrasil();
+  const nomeLimpo = comanda.cliente_nome.trim();
   
   if (pago) {
     await env.DB.prepare('INSERT INTO financeiro (data, valor, metodo_pagamento) VALUES (?, ?, ?)').bind(dataStr, total, metodo_pagamento || 'DIN.').run();
   } else {
-    const existing = await env.DB.prepare(
-      'SELECT id, valor FROM caderneta WHERE cliente_nome = ? COLLATE NOCASE'
-    ).bind(comanda.cliente_nome).first();
+    // CORREÇÃO: Sempre cria um novo registro no caderneta para este dia/consumo (não sobrescreve dias antigos)
+    const resultCad = await env.DB.prepare('INSERT INTO caderneta (cliente_nome, valor, data) VALUES (?, ?, ?)')
+      .bind(nomeLimpo, total, dataStr).run();
+    const cadernetaId = resultCad.meta.last_row_id;
 
-    let cadernetaId;
-    if (existing) {
-      const novoValor = (existing.valor || 0) + total;
-      await env.DB.prepare('UPDATE caderneta SET valor = ?, data = ? WHERE id = ?')
-        .bind(novoValor, dataStr, existing.id).run();
-      cadernetaId = existing.id;
-    } else {
-      const result = await env.DB.prepare('INSERT INTO caderneta (cliente_nome, valor, data) VALUES (?, ?, ?)')
-        .bind(comanda.cliente_nome, total, dataStr).run();
-      cadernetaId = result.meta.last_row_id;
-    }
-
-    // SALVA OS ITENS NA NOVA TABELA CADERNETA_ITENS
+    // Salva os itens desse consumo vinculados a esse registro do dia
     for (let item of itens) {
       await env.DB.prepare(
         'INSERT INTO caderneta_itens (caderneta_id, descricao, quantidade, valor_unitario) VALUES (?, ?, ?, ?)'
@@ -398,8 +388,9 @@ async function detalhesCaderneta({ request, env }){
   const nome = url.searchParams.get('nome');
   if (!nome) return erro('Nome não informado');
 
+  // CORREÇÃO: TRIM + COLLATE NOCASE para pegar nomes com espaço ou maiúsculas diferentes
   const { results: registros } = await env.DB.prepare(
-    'SELECT * FROM caderneta WHERE cliente_nome = ? COLLATE NOCASE ORDER BY data DESC'
+    'SELECT * FROM caderneta WHERE TRIM(cliente_nome) = TRIM(?) COLLATE NOCASE ORDER BY data DESC, id DESC'
   ).bind(nome).all();
 
   for (let r of registros) {
@@ -424,19 +415,12 @@ async function criarCaderneta({ request, env }){
     valorLimpo = parseFloat(valor.replace('R$', '').replace(/\./g, '').replace(',', '.').trim()) || 0;
   }
 
-  const existing = await env.DB.prepare(
-    'SELECT id, valor FROM caderneta WHERE cliente_nome = ? COLLATE NOCASE'
-  ).bind(cliente_nome.trim()).first();
+  const nomeLimpo = cliente_nome.trim();
 
-  if (existing) {
-    const novoValor = (existing.valor || 0) + valorLimpo;
-    await env.DB.prepare('UPDATE caderneta SET valor = ?, data = ? WHERE id = ?')
-      .bind(novoValor, data, existing.id).run();
-  } else {
-    await env.DB.prepare(
-      'INSERT INTO caderneta (cliente_nome, valor, data) VALUES (?, ?, ?)'
-    ).bind(cliente_nome.trim(), valorLimpo, data).run();
-  }
+  // CORREÇÃO: Sempre insere novo registro (não sobrescreve dias anteriores)
+  await env.DB.prepare(
+    'INSERT INTO caderneta (cliente_nome, valor, data) VALUES (?, ?, ?)'
+  ).bind(nomeLimpo, valorLimpo, data).run();
   
   return json({ ok: true });
 }
@@ -460,13 +444,16 @@ async function deletarClienteCaderneta({ request, env }){
   const nome = new URL(request.url).searchParams.get('nome');
   if (!nome) return erro('Nome do cliente obrigatório');
   
-  // Deleta os itens de todas as contas desse cliente
-  const { results: regs } = await env.DB.prepare('SELECT id FROM caderneta WHERE cliente_nome = ? COLLATE NOCASE').bind(nome).all();
+  // CORREÇÃO: Busca com TRIM + NOCASE para apagar tudo do cliente
+  const { results: regs } = await env.DB.prepare(
+    'SELECT id FROM caderneta WHERE TRIM(cliente_nome) = TRIM(?) COLLATE NOCASE'
+  ).bind(nome).all();
+  
   for (let r of regs) {
     await env.DB.prepare('DELETE FROM caderneta_itens WHERE caderneta_id = ?').bind(r.id).run();
   }
   
-  await env.DB.prepare('DELETE FROM caderneta WHERE cliente_nome = ? COLLATE NOCASE').bind(nome).run();
+  await env.DB.prepare('DELETE FROM caderneta WHERE TRIM(cliente_nome) = TRIM(?) COLLATE NOCASE').bind(nome).run();
   return json({ ok: true });
 }
 
